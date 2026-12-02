@@ -126,7 +126,7 @@
       "tactic_shortnames": [
         "reconnaissance"
       ],
-      "description": "Adversaries may gather employee names that can be used during targeting. Employee names be used to derive email addresses as well as to help guide other reconnaissance efforts and/or craft…",
+      "description": "Adversaries may gather employee names that can be used during targeting. Employee names can be used to derive email addresses as well as to help guide other reconnaissance efforts and/or craft…",
       "url": "https://attack.mitre.org/techniques/T1589/003",
       "is_subtechnique": true,
       "platforms": [
@@ -406,7 +406,7 @@
       "tactic_shortnames": [
         "reconnaissance"
       ],
-      "description": "Adversaries may use search engines to collect information about victims that can be used during targeting. Search engine services typical crawl online sites to index context and may provide users…",
+      "description": "Adversaries may use search engines to collect information about victims that can be used during targeting. Search engine services typically crawl online sites to index content and may provide users…",
       "url": "https://attack.mitre.org/techniques/T1593/002",
       "is_subtechnique": true,
       "platforms": [
@@ -2877,7 +2877,7 @@
       "tactic_shortnames": [
         "persistence"
       ],
-      "description": "Adversaries may abuse Microsoft Office add-ins to obtain persistence on a compromised system. Office add-ins can be used to add functionality to Office programs. (Citation: Microsoft Office Add-ins)…",
+      "description": "Adversaries may abuse Microsoft Office add-ins to obtain persistence on a compromised system. Office add-ins can be used to add functionality to Office programs.(Citation: Microsoft Office Add-ins)…",
       "url": "https://attack.mitre.org/techniques/T1137/006",
       "is_subtechnique": true,
       "platforms": [
@@ -3796,7 +3796,7 @@
       "tactic_shortnames": [
         "privilege-escalation"
       ],
-      "description": "Adversaries may bypass UAC mechanisms to elevate process privileges on system. Windows User Account Control (UAC) allows a program to elevate its privileges (tracked as integrity levels ranging from…",
+      "description": "Adversaries may bypass UAC mechanisms to elevate process privileges on a system. Windows User Account Control (UAC) allows a program to elevate its privileges (tracked as integrity levels ranging…",
       "url": "https://attack.mitre.org/techniques/T1548/002",
       "is_subtechnique": true,
       "platforms": [
@@ -4045,7 +4045,7 @@
       "tactic_shortnames": [
         "stealth"
       ],
-      "description": "Adversaries may attempt to make a payload difficult to analyze by removing symbols, strings, and other human readable information. Scripts and executables may contain variables names and other…",
+      "description": "Adversaries may attempt to make a payload difficult to analyze by removing symbols, strings, and other human readable information. Scripts and executables may contain variable names and other strings…",
       "url": "https://attack.mitre.org/techniques/T1027/008",
       "is_subtechnique": true,
       "platforms": [
@@ -4552,7 +4552,7 @@
         "stealth",
         "privilege-escalation"
       ],
-      "description": "Adversaries may inject malicious code into process via Extra Window Memory (EWM) in order to evade process-based defenses as well as possibly elevate privileges. EWM injection is a method of…",
+      "description": "Adversaries may inject malicious code into a process via Extra Window Memory (EWM) in order to evade process-based defenses as well as possibly elevate privileges. EWM injection is a method of…",
       "url": "https://attack.mitre.org/techniques/T1055/011",
       "is_subtechnique": true,
       "platforms": [
@@ -4582,7 +4582,7 @@
         "stealth",
         "privilege-escalation"
       ],
-      "description": "Adversaries may inject malicious code into process via process doppelgänging in order to evade process-based defenses as well as possibly elevate privileges. Process doppelgänging is a method of…",
+      "description": "Adversaries may inject malicious code into a process via process doppelgänging in order to evade process-based defenses as well as possibly elevate privileges. Process doppelgänging is a method of…",
       "url": "https://attack.mitre.org/techniques/T1055/013",
       "is_subtechnique": true,
       "platforms": [
@@ -5648,7 +5648,7 @@
         "stealth",
         "persistence"
       ],
-      "description": "Adversaries may abuse the ROM Monitor (ROMMON) by loading an unauthorized firmware with adversary code to provide persistent access and manipulate device behavior that is difficult to detect.…",
+      "description": "Adversaries may abuse the ROM Monitor (ROMMON) by loading an unauthorized firmware with adversary code to provide persistent access and manipulate device behavior that is difficult to…",
       "url": "https://attack.mitre.org/techniques/T1542/004",
       "is_subtechnique": true,
       "platforms": [
@@ -6857,7 +6857,7 @@
       "tactic_shortnames": [
         "defense-impairment"
       ],
-      "description": "Adversaries may modify the operating system of a network device to introduce new capabilities or weaken existing defenses.(Citation: Killing the myth of Cisco IOS rootkits) (Citation: Killing IOS…",
+      "description": "Adversaries may modify the operating system of a network device to introduce new capabilities or weaken existing defenses.(Citation: Killing the myth of Cisco IOS rootkits)(Citation: Killing IOS…",
       "url": "https://attack.mitre.org/techniques/T1601/001",
       "is_subtechnique": true,
       "platforms": [
@@ -7251,7 +7251,7 @@
       "tactic_shortnames": [
         "credential-access"
       ],
-      "description": "Adversaries may attempt to access credentials and other sensitive information by abusing a Windows Domain Controller's application programming interface (API)(Citation: Microsoft DRSR Dec 2017)…",
+      "description": "Adversaries may attempt to access credentials and other sensitive information by abusing a Windows Domain Controller's application programming interface (API)(Citation: Microsoft DRSR Dec…",
       "url": "https://attack.mitre.org/techniques/T1003/006",
       "is_subtechnique": true,
       "platforms": [
@@ -7439,7 +7439,7 @@
       "tactic_shortnames": [
         "credential-access"
       ],
-      "description": "Adversaries may gather credential material by invoking or forcing a user to automatically provide authentication information through a mechanism in which they can intercept.\n\nThe Server Message Block…",
+      "description": "Adversaries may gather credential material by invoking or forcing a user to automatically provide authentication information through a mechanism in which they can intercept that information.\n\nThe…",
       "url": "https://attack.mitre.org/techniques/T1187",
       "is_subtechnique": false,
       "platforms": [
@@ -9361,7 +9361,7 @@
       "tactic_shortnames": [
         "collection"
       ],
-      "description": "Adversaries may setup email forwarding rules to collect sensitive information. Adversaries may abuse email forwarding rules to monitor the activities of a victim, steal information, and further gain…",
+      "description": "Adversaries may set up email forwarding rules to collect sensitive information. Adversaries may abuse email forwarding rules to monitor the activities of a victim, steal information, and further gain…",
       "url": "https://attack.mitre.org/techniques/T1114/003",
       "is_subtechnique": true,
       "platforms": [
@@ -10290,7 +10290,7 @@
       "tactic_shortnames": [
         "command-and-control"
       ],
-      "description": "Adversaries may communicate using a protocol and port pairing that are typically not associated. For example, HTTPS over port 8088(Citation: Symantec Elfin Mar 2019) or port 587(Citation: Fortinet…",
+      "description": "Adversaries may communicate using a protocol and port pairing that are typically not associated (for example, HTTPS over port 8088(Citation: Symantec Elfin Mar 2019) or port 587(Citation: Fortinet…",
       "url": "https://attack.mitre.org/techniques/T1571",
       "is_subtechnique": false,
       "platforms": [
@@ -11062,7 +11062,7 @@
       "tactic_shortnames": [
         "impact"
       ],
-      "description": "Adversaries may target the different network services provided by systems to conduct a denial of service (DoS). Adversaries often target the availability of DNS and web services, however others have…",
+      "description": "Adversaries may target the different network services provided by systems to conduct a denial of service (DoS). Adversaries often target the availability of DNS and web services; however, others have…",
       "url": "https://attack.mitre.org/techniques/T1499/002",
       "is_subtechnique": true,
       "platforms": [
@@ -11096,7 +11096,7 @@
       "tactic_shortnames": [
         "impact"
       ],
-      "description": "Adversaries may exploit software vulnerabilities that can cause an application or system to crash and deny availability to users. (Citation: Sucuri BIND9 August 2015) Some systems may automatically…",
+      "description": "Adversaries may exploit software vulnerabilities that can cause an application or system to crash and deny availability to users.(Citation: Sucuri BIND9 August 2015) Some systems may automatically…",
       "url": "https://attack.mitre.org/techniques/T1499/004",
       "is_subtechnique": true,
       "platforms": [
@@ -11113,7 +11113,7 @@
       "tactic_shortnames": [
         "impact"
       ],
-      "description": "Adversaries may shutdown/reboot systems to interrupt access to, or aid in the destruction of, those systems. Operating systems may contain commands to initiate a shutdown/reboot of a machine or…",
+      "description": "Adversaries may shut down/reboot systems to interrupt access to, or aid in the destruction of, those systems. Operating systems may contain commands to initiate a shutdown/reboot of a machine or…",
       "url": "https://attack.mitre.org/techniques/T1529",
       "is_subtechnique": false,
       "platforms": [

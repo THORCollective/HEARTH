@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-01T14:17:23.613Z",
+  "generated_at": "2026-12-02T04:31:28.442Z",
   "stats": {
     "totalNodes": 514,
     "totalEdges": 3969,
@@ -13,8 +13,8 @@
       "newest": "2026-03-10T12:04:11.000Z"
     },
     "averageHypothesisAgeDays": 255,
-    "threat_actors": 2,
-    "campaigns": 1,
+    "threat_actors": 0,
+    "campaigns": 0,
     "hottest_technique": "T1105",
     "hottest_technique_score": 1,
     "intel_sources": 23
@@ -3835,7 +3835,7 @@
       "tactics": [
         "Collection"
       ],
-      "prevalence_score": 0.425,
+      "prevalence_score": 0.418,
       "actor_count": 40,
       "campaign_count": 11
     },
@@ -3964,7 +3964,7 @@
       "tactics": [
         "Command and Control"
       ],
-      "prevalence_score": 0.281,
+      "prevalence_score": 0.275,
       "actor_count": 20,
       "campaign_count": 10
     },
@@ -4057,7 +4057,7 @@
       "tactics": [
         "Initial Access"
       ],
-      "prevalence_score": 0.66,
+      "prevalence_score": 0.654,
       "actor_count": 79,
       "campaign_count": 10
     },
@@ -4068,7 +4068,7 @@
       "tactics": [
         "Execution"
       ],
-      "prevalence_score": 0.739,
+      "prevalence_score": 0.732,
       "actor_count": 87,
       "campaign_count": 12
     },
@@ -4099,7 +4099,7 @@
       "tactics": [
         "Initial Access"
       ],
-      "prevalence_score": 0.444,
+      "prevalence_score": 0.438,
       "actor_count": 48,
       "campaign_count": 9
     },
@@ -4256,7 +4256,7 @@
       "tactics": [
         "Defense Evasion"
       ],
-      "prevalence_score": 0.451,
+      "prevalence_score": 0.444,
       "actor_count": 38,
       "campaign_count": 14
     },
@@ -4404,7 +4404,7 @@
       "tactics": [
         "Defense Evasion"
       ],
-      "prevalence_score": 0.647,
+      "prevalence_score": 0.641,
       "actor_count": 66,
       "campaign_count": 15
     },
@@ -4468,7 +4468,7 @@
       "tactics": [
         "Command and Control"
       ],
-      "prevalence_score": 0.15,
+      "prevalence_score": 0.144,
       "actor_count": 16,
       "campaign_count": 2
     },
@@ -4533,7 +4533,7 @@
       "tactics": [
         "Discovery"
       ],
-      "prevalence_score": 0.301,
+      "prevalence_score": 0.294,
       "actor_count": 33,
       "campaign_count": 5
     },
@@ -4578,7 +4578,7 @@
       "tactics": [
         "Privilege Escalation"
       ],
-      "prevalence_score": 0.092,
+      "prevalence_score": 0.085,
       "actor_count": 5,
       "campaign_count": 3
     },
@@ -4707,7 +4707,7 @@
         "Persistence",
         "Privilege Escalation"
       ],
-      "prevalence_score": 0.438,
+      "prevalence_score": 0.431,
       "actor_count": 59,
       "campaign_count": 3
     },
@@ -4789,7 +4789,7 @@
       "tactics": [
         "Initial Access"
       ],
-      "prevalence_score": 0.15,
+      "prevalence_score": 0.144,
       "actor_count": 14,
       "campaign_count": 3
     },
@@ -4868,7 +4868,7 @@
       "tactics": [
         "Resource Development"
       ],
-      "prevalence_score": 0.124,
+      "prevalence_score": 0.118,
       "actor_count": 6,
       "campaign_count": 5
     },
@@ -35518,5 +35518,5 @@
       "type": "MOTIVATED_BY"
     }
   ],
-  "phase2a_enriched_at": "2026-11-01T14:17:23.613Z"
+  "phase2a_enriched_at": "2026-12-02T04:31:28.442Z"
 }
