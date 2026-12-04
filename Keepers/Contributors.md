@@ -8,7 +8,7 @@ Everyone listed below has submitted ideas that have been added to HEARTH. This l
 |------|-------------|-----------------|
 | 1 | Lauren Proehl | 507 |
 | 2 | Jinx (THOR Collective) | 39 |
-| 3 | Joshua Strickland | 35 |
+| 3 | Joshua Strickland | 37 |
 | 4 | Sydney Marrone | 29 |
 | 5 | John Grageda | 6 |
 | 6 | Anonymous | 4 |
