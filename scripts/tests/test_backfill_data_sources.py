@@ -151,3 +151,47 @@ def test_parse_response_rejects_nested_groups():
 def test_parse_response_orders_canonically_and_accepts_macos():
     cats, _ = bf.parse_response('{"categories": ["macos", "network", "endpoint"], "rationale": "x"}')
     assert cats == ["endpoint", "network", "macos"]
+
+
+DRAFT = HUNT.replace("id: H990\n", "")
+
+
+def test_backfill_labels_an_incoming_draft(tmp_path):
+    draft = tmp_path / "Incoming" / "oauth-vault-reads.md"
+    draft.parent.mkdir()
+    draft.write_text(DRAFT)
+
+    [result] = bf.backfill(
+        [draft],
+        classify=lambda meta, body, candidates: (["cloud", "identity"], "r"),
+        candidates_for=lambda t: ["cloud"],
+        write=True,
+    )
+    assert result["categories"] == ["cloud", "identity"]
+    assert "error" not in result
+    assert "data_source_categories:\n  - cloud\n  - identity\n" in draft.read_text()
+
+
+def test_unlabelled_lists_hunts_and_drafts_missing_the_field(tmp_path):
+    hunt = tmp_path / "H990.md"
+    hunt.write_text(HUNT)
+    draft = tmp_path / "oauth-vault-reads.md"
+    draft.write_text(DRAFT)
+    done = tmp_path / "H992.md"
+    done.write_text(bf.insert_categories(HUNT.replace("H990", "H992"), ["cloud"]))
+    readme = tmp_path / "README.md"
+    readme.write_text("# Incoming\n")
+
+    assert bf.unlabelled([hunt, draft, done, readme]) == [hunt, draft]
+
+
+def test_check_mode_exits_nonzero_only_when_a_label_is_missing(tmp_path, capsys):
+    hunt = tmp_path / "H990.md"
+    hunt.write_text(HUNT)
+    done = tmp_path / "H992.md"
+    done.write_text(bf.insert_categories(HUNT.replace("H990", "H992"), ["cloud"]))
+
+    assert bf.main(["--check", "--files", str(done)]) == 0
+    assert bf.main(["--check", "--files", str(hunt), str(done)]) == 1
+    out = capsys.readouterr().out
+    assert "H990.md" in out and "H992.md" not in out.split("missing")[-1]

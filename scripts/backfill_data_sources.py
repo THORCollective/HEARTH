@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""One-time backfill of `data_source_categories` frontmatter with Claude.
+"""Label hunts and drafts with `data_source_categories` frontmatter using Claude.
+
+Used for the original backfill, by the hunt generators to label each new draft
+(--files), and by CI to block hunts that arrive without labels (--check).
 
 For each hunt without the field, Claude reads the hunt (title, hypothesis,
 techniques, required_data_sources, notes, Why) and picks the categories needed
@@ -14,6 +17,10 @@ that a reviewer catches in the PR.
 Two ways to get the labels:
   API (ANTHROPIC_API_KEY set):
     python scripts/backfill_data_sources.py --dry-run --limit 10 --report /tmp/r.md
+  New drafts (as the generator workflows run it):
+    python scripts/backfill_data_sources.py --files Incoming/<slug>.md
+  CI gate (no API; exits 1 listing any hunt or draft without labels):
+    python scripts/backfill_data_sources.py --check
   Offline (e.g. Claude Code subagents label the exported prompts):
     python scripts/backfill_data_sources.py --export-prompts /tmp/prompts.jsonl
     # ...write {"H001": {"categories": [...], "rationale": "..."}, ...} to labels.json
@@ -37,12 +44,14 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from scripts.hunt_parser import HuntValidationError, parse_hunt_file
+from scripts.hunt_parser import HuntValidationError, parse_draft_file, parse_hunt_file
+from scripts.migrate_to_frontmatter import SKIP_FILENAMES
 from scripts.hunt_schema import DATA_SOURCE_CATEGORIES
 
 ROOT = Path(_REPO_ROOT)
 MAPPING = ROOT / "public" / "datasource-mapping.json"
 HUNT_DIRS = ("Flames", "Embers", "Alchemy")
+DRAFT_DIR = "Incoming"
 MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 NOTES_MAX_CHARS = 8000
 
@@ -245,11 +254,28 @@ def _process(path: Path, classify, candidates_for, write: bool) -> dict:
     if write:
         path.write_text(new_text, encoding="utf-8")
         try:
-            parse_hunt_file(path, path.parent.name)
+            if path.parent.name == DRAFT_DIR:
+                parse_draft_file(path)
+            else:
+                parse_hunt_file(path, path.parent.name)
         except HuntValidationError as e:
             path.write_text(text, encoding="utf-8")  # fail closed: restore
             return {**result, "error": f"post-write validation failed: {e}"}
     return result
+
+
+def unlabelled(paths) -> list[Path]:
+    """Hunt and draft files whose frontmatter lacks `data_source_categories`.
+
+    Files with no frontmatter (e.g. Incoming/README.md) are not hunts; schema
+    validation rejects real hunts in that state, so they are skipped here.
+    """
+    missing = []
+    for path in paths:
+        meta = frontmatter.loads(path.read_text(encoding="utf-8")).metadata
+        if meta and not meta.get("data_source_categories"):
+            missing.append(path)
+    return missing
 
 
 def backfill(
@@ -275,26 +301,54 @@ def write_report(results: list[dict], path: Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument(
         "--dry-run", action="store_true", help="classify but do not edit hunt files"
     )
     ap.add_argument("--ids", help="comma-separated hunt IDs to process")
+    ap.add_argument(
+        "--files", nargs="+", type=Path,
+        help="process exactly these files (hunts or Incoming/ drafts) instead of every hunt",
+    )
     ap.add_argument("--limit", type=int, help="process at most N hunts")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--report", type=Path, help="write a markdown review table here")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--export-prompts", type=Path, help="write classifier prompts as JSONL and exit")
     mode.add_argument("--apply", type=Path, help="use labels from this JSON file instead of the API")
-    args = ap.parse_args()
+    mode.add_argument(
+        "--check", action="store_true",
+        help="list hunts and drafts without labels; exit 1 if any (no API calls)",
+    )
+    args = ap.parse_args(argv)
 
-    paths = sorted(p for d in HUNT_DIRS for p in (ROOT / d).glob("*.md"))
+    if args.files:
+        paths = list(args.files)
+    else:
+        paths = sorted(
+            p for d in (*HUNT_DIRS, DRAFT_DIR) for p in (ROOT / d).glob("*.md")
+            if p.name not in SKIP_FILENAMES
+        )
     if args.ids:
         wanted = {i.strip() for i in args.ids.split(",")}
         paths = [p for p in paths if p.stem in wanted]
     if args.limit:
         paths = paths[: args.limit]
+
+    if args.check:
+        missing = unlabelled(paths)
+        if missing:
+            print("Hunts missing data_source_categories:")
+            for p in missing:
+                print(f"  - {p}")
+            print(
+                "Add a data_source_categories list (see the field in any existing "
+                "hunt; allowed values are in scripts/hunt_schema.py)."
+            )
+            return 1
+        print(f"All {len(paths)} hunts and drafts have data_source_categories.")
+        return 0
 
     if args.export_prompts:
         n = export_prompts(paths, attack_candidates(), args.export_prompts)

@@ -30,7 +30,7 @@ jobs:
       - name: "Install dependencies"
         run: |
           python -m pip install --upgrade pip
-          pip install openai python-dotenv anthropic
+          pip install -r requirements.txt
 
       - name: "Run HEARTH manual processor"
         id: generate_draft_file
@@ -42,6 +42,16 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
         run: python scripts/process_hunt_submission.py
+
+      # Label the new draft with data_source_categories (LPR-473). Fails the
+      # job rather than pushing an unlabelled draft; validate-hunt-schema
+      # would block it at the PR anyway. Path is passed via env, not inlined.
+      - name: "Label data source categories"
+        if: steps.generate_draft_file.outputs.HUNT_FILE_PATH != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HUNT_FILE: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
+        run: python scripts/backfill_data_sources.py --files "$HUNT_FILE"
 
       - name: "Commit and push generated hunt"
         run: |

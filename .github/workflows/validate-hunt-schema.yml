@@ -93,5 +93,9 @@ jobs:
               sys.exit(1)
           print("All hunts valid.")
           PY
+      # Every hunt and draft must carry data_source_categories (LPR-473). The
+      # generator workflows label drafts; this catches hand-written PRs.
+      - name: Check data source labels
+        run: python scripts/backfill_data_sources.py --check
       - name: Run parser and schema tests
         run: pytest scripts/tests/ -v

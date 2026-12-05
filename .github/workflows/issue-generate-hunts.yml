@@ -330,6 +330,16 @@ jobs:
           FEEDBACK: ${{ steps.feedback.outputs.feedback }}
         run: python scripts/generate_from_cti.py
 
+      # Label the new draft with data_source_categories (LPR-473). Fails the
+      # job rather than pushing an unlabelled draft; validate-hunt-schema
+      # would block it at the PR anyway. Path is passed via env, not inlined.
+      - name: "Label data source categories"
+        if: steps.generate_draft_file.outputs.HUNT_FILE_PATH != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HUNT_FILE: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
+        run: python scripts/backfill_data_sources.py --files "$HUNT_FILE"
+
       - name: "Commit and push generated hunt"
         run: |
           git config --global user.name 'hearthbot'
