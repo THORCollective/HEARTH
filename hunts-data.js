@@ -25646,7 +25646,10 @@ const HUNTS_DATA = [
     "severity": null,
     "status": "current",
     "related_hunt_ids": [],
-    "data_source_categories": [],
+    "data_source_categories": [
+      "cloud",
+      "identity"
+    ],
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -25688,7 +25691,11 @@ const HUNTS_DATA = [
     "severity": null,
     "status": "current",
     "related_hunt_ids": [],
-    "data_source_categories": [],
+    "data_source_categories": [
+      "cloud",
+      "identity",
+      "email"
+    ],
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
