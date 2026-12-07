@@ -15,6 +15,31 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from scripts.cti_extract import extract_readable_text
+from scripts.url_safety import UnsafeURLError, check_public_url
+
+MAX_REDIRECTS = 5
+
+
+def safe_get(url, **kwargs):
+    """requests.get that refuses non-public hosts, on the first hop and every redirect.
+
+    Submitted links come from untrusted issues and the response is echoed back
+    to the public issue, so a redirect to an internal address must not be
+    followed blindly. See scripts/url_safety.py.
+    """
+    kwargs.pop('allow_redirects', None)
+    for _ in range(MAX_REDIRECTS + 1):
+        check_public_url(url)
+        response = requests.get(url, allow_redirects=False, **kwargs)
+        if response.is_redirect or response.is_permanent_redirect:
+            location = response.headers.get('location')
+            if not location:
+                return response
+            url = requests.compat.urljoin(response.url, location)
+            response.close()
+            continue
+        return response
+    raise requests.exceptions.TooManyRedirects(f"Exceeded {MAX_REDIRECTS} redirects")
 
 def get_user_agent():
     """
@@ -85,7 +110,7 @@ def get_medium_content(url):
                 'User-Agent': get_user_agent(),
                 'Accept': 'application/json',
             }
-            response = requests.get(json_url, timeout=15, headers=headers)
+            response = safe_get(json_url, timeout=15, headers=headers)
             response.raise_for_status()
 
             # Medium prefixes JSON with ])}while(1);</x>
@@ -165,7 +190,7 @@ def get_cti_content(url):
         }
         # Explicitly allow automatic decompression
         # Note: requires 'brotli' and 'zstandard' packages for br/zstd compression
-        response = requests.get(url, timeout=15, headers=headers, stream=False, allow_redirects=True)
+        response = safe_get(url, timeout=15, headers=headers, stream=False)
         response.raise_for_status()
 
         # Debug: Check if content is compressed/binary
@@ -265,6 +290,8 @@ def get_cti_content(url):
 
             return final_text
 
+    except UnsafeURLError as e:
+        return f"Error: This link can't be fetched automatically. {e}"
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
             return f"Error: URL not found (404). Please verify the URL is correct and try again. URL attempted: {url}"
@@ -277,22 +304,12 @@ def get_cti_content(url):
 
 def try_js_rendering(url):
     """
-    Attempt to render JavaScript content using urllib and readability.
+    Re-fetch with a plain browser user agent and extract with readability.
     This is a lightweight approach that works in GitHub Actions.
     """
     try:
-        import urllib.request
-
-        # Fetch with a real browser user agent
-        req = urllib.request.Request(
-            url,
-            headers={'User-Agent': get_user_agent()}
-        )
-
-        with urllib.request.urlopen(req, timeout=20) as response:
-            html = response.read()
-
-        return extract_readable_text(html)
+        response = safe_get(url, timeout=20, headers={'User-Agent': get_user_agent()})
+        return extract_readable_text(response.content)
 
     except ImportError:
         print("⚠️  readability-lxml not available, skipping JS rendering")
@@ -300,6 +317,26 @@ def try_js_rendering(url):
     except Exception as e:
         print(f"⚠️  JS rendering failed: {e}")
         return None
+
+def _route_public_only(route):
+    """Playwright route handler: only let the browser talk to public hosts.
+
+    Playwright follows redirects internally without calling the route handler
+    again, so the request is fetched here with redirects disabled and the
+    Location target is vetted before the 3xx is handed to the browser (whose
+    follow-up request comes back through this handler).
+    """
+    try:
+        check_public_url(route.request.url)
+        response = route.fetch(max_redirects=0)
+        location = response.headers.get('location')
+        if 300 <= response.status < 400 and location:
+            check_public_url(requests.compat.urljoin(route.request.url, location))
+    except Exception:  # UnsafeURLError, or the fetch itself failed
+        route.abort()
+        return
+    route.fulfill(response=response)
+
 
 def fetch_with_browser(url, attempts=3, min_words=120):
     """
@@ -326,6 +363,10 @@ def fetch_with_browser(url, attempts=3, min_words=120):
                 browser = pw.chromium.launch(headless=True)
                 try:
                     page = browser.new_page(user_agent=get_user_agent())
+                    # Abort any request (navigation, redirect, subresource) to a
+                    # non-public host, so a submitted page can't steer the
+                    # browser at internal addresses.
+                    page.route("**/*", _route_public_only)
                     page.goto(url, wait_until='domcontentloaded', timeout=45000)
                     # Let the challenge script run and reload the page.
                     try:
