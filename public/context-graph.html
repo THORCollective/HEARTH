@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js" integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ" crossorigin="anonymous"></script>
 <style>
   :root{
     --bg:        oklch(0.16 0.020 300);
@@ -462,13 +462,23 @@ let GW=0, GH=0;
 // ═══════════════════════════════════════════════════════
 // Load
 // ═══════════════════════════════════════════════════════
+// Graph data includes community-submitted hunt text: escape everything that
+// goes into innerHTML, and only allow http(s) links.
+function esc(v){
+  return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeUrl(u){
+  try{const x=new URL(String(u),location.href);return (x.protocol==='https:'||x.protocol==='http:')?esc(x.href):'#';}
+  catch{return '#';}
+}
+
 loadColors();
 fetch('context-graph-data.json')
   .then(r=>r.json())
   .then(d=>{DATA=d;init();})
   .catch(err=>{
     document.getElementById('graphWrap').insertAdjacentHTML('beforeend',
-      `<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--c-actor);font-family:var(--mono);font-size:13px">Could not load context-graph-data.json — ${err.message}</div>`);
+      `<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--c-actor);font-family:var(--mono);font-size:13px">Could not load context-graph-data.json — ${esc(err.message)}</div>`);
   });
 
 function init(){
@@ -522,7 +532,7 @@ function populateTactics(){
     const btn=document.createElement('button');
     btn.className='filter-btn';
     btn.dataset.tactic=t.label;
-    btn.innerHTML=`${t.label} <span class="filter-count">${t.count}</span>`;
+    btn.innerHTML=`${esc(t.label)} <span class="filter-count">${esc(t.count)}</span>`;
     bar.insertBefore(btn,ref);
   });
 }
@@ -927,20 +937,20 @@ function showSidebar(d){
       .map(e=>DATA.nodes.find(n=>n.id===e.target)).filter(Boolean);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot ${dotCls}"></span>Hypothesis · ${typeName}</div>
-      <h2 class="sb-title mono">${d.label}</h2>
-      <p class="sb-sub">${d.title||''}</p>
-      <div class="detail-row"><div class="lbl">Tactic</div><div class="val">${(d.tactics||[]).join(', ')||'—'}</div></div>
-      <div class="detail-row"><div class="lbl">Submitter</div><div class="val">${d.submitter||'—'}</div></div>
+      <h2 class="sb-title mono">${esc(d.label)}</h2>
+      <p class="sb-sub">${esc(d.title||'')}</p>
+      <div class="detail-row"><div class="lbl">Tactic</div><div class="val">${esc((d.tactics||[]).join(', '))||'—'}</div></div>
+      <div class="detail-row"><div class="lbl">Submitter</div><div class="val">${esc(d.submitter||'—')}</div></div>
       <div class="detail-row"><div class="lbl">Created</div><div class="val mono">${fmtDate(d.created_at)}</div></div>
       <div class="detail-row"><div class="lbl">Updated</div><div class="val mono">${fmtDate(d.updated_at)}</div></div>
       <div class="sb-h">Techniques <span class="c">${(d.techniques||[]).length}</span></div>
-      <div>${(d.techniques||[]).map(t=>`<span class="tag tech">${t}</span>`).join('')||'<span class="tag plain">none</span>'}</div>
+      <div>${(d.techniques||[]).map(t=>`<span class="tag tech">${esc(t)}</span>`).join('')||'<span class="tag plain">none</span>'}</div>
       <div class="sb-h">Data sources <span class="c">${(d.dataSources||[]).length}</span></div>
-      <div>${(d.dataSources||[]).map(ds=>`<span class="tag ds">${ds}</span>`).join('')||'<span class="tag plain">none specified</span>'}</div>
-      ${(d.tags||[]).length?`<div class="sb-h">Tags</div><div>${d.tags.map(t=>`<span class="tag plain">${t}</span>`).join('')}</div>`:''}
+      <div>${(d.dataSources||[]).map(ds=>`<span class="tag ds">${esc(ds)}</span>`).join('')||'<span class="tag plain">none specified</span>'}</div>
+      ${(d.tags||[]).length?`<div class="sb-h">Tags</div><div>${d.tags.map(t=>`<span class="tag plain">${esc(t)}</span>`).join('')}</div>`:''}
       ${camps.length?`<div class="sb-h">Related campaigns <span class="c">${camps.length}</span></div>
-        <div>${camps.slice(0,12).map(c=>`<span class="tag camp">${c.label}</span>`).join('')}${camps.length>12?`<span class="tag plain">+${camps.length-12}</span>`:''}</div>`:''}
-      ${d.filePath?`<a class="sb-cta" href="https://github.com/THORCollective/HEARTH/blob/main/${d.filePath}" target="_blank" rel="noopener">View source ↗</a>`:''}
+        <div>${camps.slice(0,12).map(c=>`<span class="tag camp">${esc(c.label)}</span>`).join('')}${camps.length>12?`<span class="tag plain">+${camps.length-12}</span>`:''}</div>`:''}
+      ${d.filePath?`<a class="sb-cta" href="https://github.com/THORCollective/HEARTH/blob/main/${esc(d.filePath)}" target="_blank" rel="noopener">View source ↗</a>`:''}
     `;
   }
   else if(d.type==='technique'){
@@ -950,53 +960,53 @@ function showSidebar(d){
     const heatHtml=d.prevalence_score!==undefined?`
       <div class="detail-row"><div class="lbl">Prevalence</div>
         <div class="heat-meter">
-          <div class="heat-bar"><div class="heat-fill" style="width:${(d.prevalence_score*100).toFixed(0)}%"></div></div>
-          <div class="heat-meta"><span>${(d.prevalence_score*100).toFixed(0)}%</span><span>${d.actor_count||0} actors · ${d.campaign_count||0} campaigns</span></div>
+          <div class="heat-bar"><div class="heat-fill" style="width:${esc((d.prevalence_score*100).toFixed(0))}%"></div></div>
+          <div class="heat-meta"><span>${esc((d.prevalence_score*100).toFixed(0))}%</span><span>${esc(d.actor_count||0)} actors · ${esc(d.campaign_count||0)} campaigns</span></div>
         </div>
       </div>`:'';
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot tech"></span>ATT&amp;CK Technique</div>
-      <h2 class="sb-title mono">${d.label}</h2>
-      <p class="sb-sub">${techName(d.label)}</p>
-      <div class="detail-row"><div class="lbl">Tactics</div><div class="val">${(d.tactics||[]).join(', ')||'—'}</div></div>
-      <div class="detail-row"><div class="lbl">MITRE</div><div class="val"><a href="https://attack.mitre.org/techniques/${d.label.replace('.','/')}/" target="_blank" rel="noopener">attack.mitre.org ↗</a></div></div>
+      <h2 class="sb-title mono">${esc(d.label)}</h2>
+      <p class="sb-sub">${esc(techName(d.label))}</p>
+      <div class="detail-row"><div class="lbl">Tactics</div><div class="val">${esc((d.tactics||[]).join(', '))||'—'}</div></div>
+      <div class="detail-row"><div class="lbl">MITRE</div><div class="val"><a href="https://attack.mitre.org/techniques/${esc(String(d.label).replace('.','/'))}/" target="_blank" rel="noopener">attack.mitre.org ↗</a></div></div>
       ${heatHtml}
       <div class="sb-h">Hunting hypotheses <span class="c">${hyps.length}</span></div>
       <div>
         ${hyps.slice(0,15).map(h=>{
           const cls=h.subtype==='f'?'f':h.subtype==='e'?'e':'a';
-          return `<div class="hyp-link" data-nid="${h.id}"><span class="id ${cls}">${h.label}</span><span class="ttl">${(h.title||'').slice(0,80)}${(h.title||'').length>80?'…':''}</span></div>`;
+          return `<div class="hyp-link" data-nid="${esc(h.id)}"><span class="id ${cls}">${esc(h.label)}</span><span class="ttl">${esc((h.title||'').slice(0,80))}${(h.title||'').length>80?'…':''}</span></div>`;
         }).join('')}
         ${hyps.length>15?`<div class="hyp-link-more">+ ${hyps.length-15} more</div>`:''}
       </div>
       ${actors.length?`<div class="sb-h">Threat actors <span class="c">${actors.length}</span></div>
-        <div>${actors.slice(0,20).map(a=>`<span class="tag actor">${a.label}</span>`).join('')}${actors.length>20?`<span class="tag plain">+${actors.length-20}</span>`:''}</div>`:''}
+        <div>${actors.slice(0,20).map(a=>`<span class="tag actor">${esc(a.label)}</span>`).join('')}${actors.length>20?`<span class="tag plain">+${actors.length-20}</span>`:''}</div>`:''}
       ${camps.length?`<div class="sb-h">Campaigns <span class="c">${camps.length}</span></div>
-        <div>${camps.slice(0,15).map(c=>`<span class="tag camp">${c.label}</span>`).join('')}${camps.length>15?`<span class="tag plain">+${camps.length-15}</span>`:''}</div>`:''}
+        <div>${camps.slice(0,15).map(c=>`<span class="tag camp">${esc(c.label)}</span>`).join('')}${camps.length>15?`<span class="tag plain">+${camps.length-15}</span>`:''}</div>`:''}
     `;
   }
   else if(d.type==='tactic'){
     const techs=DATA.edges.filter(e=>e.type==='BELONGS_TO'&&e.target===d.id).map(e=>DATA.nodes.find(n=>n.id===e.source)).filter(Boolean);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot tactic"></span>ATT&amp;CK Tactic</div>
-      <h2 class="sb-title"><em>${d.label}</em></h2>
+      <h2 class="sb-title"><em>${esc(d.label)}</em></h2>
       <p class="sb-sub">${techs.length} techniques mapped in this tactic.</p>
       <div class="sb-h">Techniques <span class="c">${techs.length}</span></div>
       <div>
-        ${techs.map(t=>`<div class="hyp-link"><span class="id tech">${t.label}</span><span class="ttl">${techName(t.label)}</span></div>`).join('')}
+        ${techs.map(t=>`<div class="hyp-link"><span class="id tech">${esc(t.label)}</span><span class="ttl">${esc(techName(t.label))}</span></div>`).join('')}
       </div>`;
   }
   else if(d.type==='datasource'){
     const hyps=DATA.edges.filter(e=>e.type==='REQUIRES'&&e.target===d.id).map(e=>DATA.nodes.find(n=>n.id===e.source)).filter(Boolean);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot ds"></span>Data Source</div>
-      <h2 class="sb-title">${d.label}</h2>
+      <h2 class="sb-title">${esc(d.label)}</h2>
       <p class="sb-sub">${hyps.length} hunting hypotheses depend on this source.</p>
       <div class="sb-h">Hypotheses <span class="c">${hyps.length}</span></div>
       <div>
         ${hyps.slice(0,25).map(h=>{
           const cls=h.subtype==='f'?'f':h.subtype==='e'?'e':'a';
-          return `<div class="hyp-link" data-nid="${h.id}"><span class="id ${cls}">${h.label}</span><span class="ttl">${(h.title||'').slice(0,80)}${(h.title||'').length>80?'…':''}</span></div>`;
+          return `<div class="hyp-link" data-nid="${esc(h.id)}"><span class="id ${cls}">${esc(h.label)}</span><span class="ttl">${esc((h.title||'').slice(0,80))}${(h.title||'').length>80?'…':''}</span></div>`;
         }).join('')}
         ${hyps.length>25?`<div class="hyp-link-more">+ ${hyps.length-25} more</div>`:''}
       </div>`;
@@ -1005,13 +1015,13 @@ function showSidebar(d){
     const hyps=DATA.edges.filter(e=>e.type==='AUTHORED_BY'&&e.target===d.id).map(e=>DATA.nodes.find(n=>n.id===e.source)).filter(Boolean);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot contrib"></span>Contributor</div>
-      <h2 class="sb-title">${d.label}</h2>
-      <p class="sb-sub">${hyps.length} hypotheses authored · ${d.contributionCount||0} commits.</p>
+      <h2 class="sb-title">${esc(d.label)}</h2>
+      <p class="sb-sub">${hyps.length} hypotheses authored · ${esc(d.contributionCount||0)} commits.</p>
       <div class="sb-h">Hypotheses <span class="c">${hyps.length}</span></div>
       <div>
         ${hyps.map(h=>{
           const cls=h.subtype==='f'?'f':h.subtype==='e'?'e':'a';
-          return `<div class="hyp-link" data-nid="${h.id}"><span class="id ${cls}">${h.label}</span><span class="ttl">${(h.title||'').slice(0,80)}${(h.title||'').length>80?'…':''}</span></div>`;
+          return `<div class="hyp-link" data-nid="${esc(h.id)}"><span class="id ${cls}">${esc(h.label)}</span><span class="ttl">${esc((h.title||'').slice(0,80))}${(h.title||'').length>80?'…':''}</span></div>`;
         }).join('')}
       </div>`;
   }
@@ -1021,16 +1031,16 @@ function showSidebar(d){
     const aliases=(d.aliases||[]);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot actor"></span>Threat Actor · MITRE ATT&amp;CK</div>
-      <h2 class="sb-title">${d.label}</h2>
-      ${d.description?`<p class="sb-sub">${d.description.slice(0,260)}${d.description.length>260?'…':''}</p>`:''}
+      <h2 class="sb-title">${esc(d.label)}</h2>
+      ${d.description?`<p class="sb-sub">${esc(d.description.slice(0,260))}${d.description.length>260?'…':''}</p>`:''}
       ${aliases.length?`<div class="sb-h">Aliases <span class="c">${aliases.length}</span></div>
-        <div>${aliases.map(a=>`<span class="tag actor">${a}</span>`).join('')}</div>`:''}
+        <div>${aliases.map(a=>`<span class="tag actor">${esc(a)}</span>`).join('')}</div>`:''}
       <div class="sb-h">Techniques employed <span class="c">${techs.length}</span></div>
-      <div>${techs.slice(0,40).map(t=>`<span class="tag tech">${t.label}</span>`).join('')}${techs.length>40?`<span class="tag plain">+${techs.length-40}</span>`:''}</div>
+      <div>${techs.slice(0,40).map(t=>`<span class="tag tech">${esc(t.label)}</span>`).join('')}${techs.length>40?`<span class="tag plain">+${techs.length-40}</span>`:''}</div>
       ${camps.length?`<div class="sb-h">Campaigns <span class="c">${camps.length}</span></div>
-        <div>${camps.map(c=>`<span class="tag camp">${c.label}</span>`).join('')}</div>`:''}
+        <div>${camps.map(c=>`<span class="tag camp">${esc(c.label)}</span>`).join('')}</div>`:''}
       ${(d.external_references||[]).length?`<div class="sb-h">References</div>
-        <div>${d.external_references.slice(0,5).map(r=>`<div class="hyp-link"><a href="${r.url}" target="_blank" rel="noopener" style="color:var(--c-actor)">${r.source||'Reference'} ↗</a></div>`).join('')}</div>`:''}
+        <div>${d.external_references.slice(0,5).map(r=>`<div class="hyp-link"><a href="${safeUrl(r.url)}" target="_blank" rel="noopener" style="color:var(--c-actor)">${esc(r.source||'Reference')} ↗</a></div>`).join('')}</div>`:''}
     `;
   }
   else if(d.type==='campaign'){
@@ -1039,22 +1049,22 @@ function showSidebar(d){
     const hyps=DATA.edges.filter(e=>e.type==='MOTIVATED_BY'&&e.target===d.id).map(e=>DATA.nodes.find(n=>n.id===e.source)).filter(Boolean);
     cnt.innerHTML=`
       <div class="sb-kicker"><span class="dot camp"></span>Campaign · MITRE ATT&amp;CK</div>
-      <h2 class="sb-title">${d.label}</h2>
-      ${d.description?`<p class="sb-sub">${d.description.slice(0,260)}${d.description.length>260?'…':''}</p>`:''}
+      <h2 class="sb-title">${esc(d.label)}</h2>
+      ${d.description?`<p class="sb-sub">${esc(d.description.slice(0,260))}${d.description.length>260?'…':''}</p>`:''}
       <div class="detail-row"><div class="lbl">First seen</div><div class="val mono">${fmtDate(d.first_seen)}</div></div>
       <div class="detail-row"><div class="lbl">Last seen</div><div class="val mono">${fmtDate(d.last_seen)}</div></div>
-      ${actors.length?`<div class="sb-h">Attributed to</div><div>${actors.map(a=>`<span class="tag actor">${a.label}</span>`).join('')}</div>`:''}
+      ${actors.length?`<div class="sb-h">Attributed to</div><div>${actors.map(a=>`<span class="tag actor">${esc(a.label)}</span>`).join('')}</div>`:''}
       <div class="sb-h">Techniques <span class="c">${techs.length}</span></div>
-      <div>${techs.slice(0,40).map(t=>`<span class="tag tech">${t.label}</span>`).join('')}${techs.length>40?`<span class="tag plain">+${techs.length-40}</span>`:''}</div>
+      <div>${techs.slice(0,40).map(t=>`<span class="tag tech">${esc(t.label)}</span>`).join('')}${techs.length>40?`<span class="tag plain">+${techs.length-40}</span>`:''}</div>
       ${hyps.length?`<div class="sb-h">Related hypotheses <span class="c">${hyps.length}</span></div>
-        <div>${hyps.slice(0,15).map(h=>{const cls=h.subtype==='f'?'f':h.subtype==='e'?'e':'a';return `<div class="hyp-link" data-nid="${h.id}"><span class="id ${cls}">${h.label}</span><span class="ttl">${(h.title||'').slice(0,80)}</span></div>`;}).join('')}
+        <div>${hyps.slice(0,15).map(h=>{const cls=h.subtype==='f'?'f':h.subtype==='e'?'e':'a';return `<div class="hyp-link" data-nid="${esc(h.id)}"><span class="id ${cls}">${esc(h.label)}</span><span class="ttl">${esc((h.title||'').slice(0,80))}</span></div>`;}).join('')}
         ${hyps.length>15?`<div class="hyp-link-more">+ ${hyps.length-15} more</div>`:''}</div>`:''}
     `;
   }
 }
 
 function closeSidebar(){document.getElementById('sidebar').classList.remove('open');}
-function fmtDate(iso){if(!iso) return '—';return iso.split('T')[0];}
+function fmtDate(iso){if(!iso) return '—';return esc(String(iso).split('T')[0]);}
 
 document.getElementById('sidebarClose').addEventListener('click',closeSidebar);
 document.getElementById('sidebarContent').addEventListener('click',e=>{
