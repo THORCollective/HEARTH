@@ -18,6 +18,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0 # Fetch all history for all branches and tags
+          # Don't leave GITHUB_TOKEN in .git/config, where any later step that
+          # handles issue content could read it. The push step sets its own URL.
+          persist-credentials: false
 
       - name: "Check Regeneration Count"
         id: check_regen
@@ -64,10 +67,13 @@ jobs:
       
       - name: "Set next attempt number"
         id: next_attempt
+        env:
+          LABEL_NAME: ${{ github.event.label.name }}
+          PREV_ATTEMPT: ${{ steps.check_regen.outputs.attempt_count || 0 }}
         run: |
-          if [ "${{ github.event.label.name }}" == "regenerate" ]; then
+          if [ "$LABEL_NAME" == "regenerate" ]; then
             # For regeneration, increment the previous attempt count
-            echo "attempt_number=$((${{ steps.check_regen.outputs.attempt_count || 0 }} + 1))" >> $GITHUB_OUTPUT
+            echo "attempt_number=$((PREV_ATTEMPT + 1))" >> $GITHUB_OUTPUT
           else
             # For first generation, this is attempt 1
             echo "attempt_number=1" >> $GITHUB_OUTPUT
@@ -93,16 +99,21 @@ jobs:
           echo "✅ Downloaded MITRE ATT&CK Enterprise data ($(du -h data/enterprise-attack.json | cut -f1))"
 
       - name: "Setup Git Branch"
+        env:
+          LABEL_NAME: ${{ github.event.label.name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          if [ "${{ github.event.label.name }}" == "regenerate" ]; then
-            git checkout draft/issue-${{ github.event.issue.number }}
+          if [ "$LABEL_NAME" == "regenerate" ]; then
+            git checkout "draft/issue-$ISSUE_NUMBER"
           else
-            git checkout -b draft/issue-${{ github.event.issue.number }}
+            git checkout -b "draft/issue-$ISSUE_NUMBER"
           fi
       
       - name: "Find existing hunt file if regenerating"
         id: find_hunt
         if: github.event.label.name == 'regenerate'
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           # Find the hunt file added by a previous attempt on THIS draft branch.
           # A bare glob is wrong twice over: Flames/H-*.md never matches (files
@@ -110,7 +121,7 @@ jobs:
           # already on main and overwrite a production file.
           HUNT_FILE=$(git diff --name-only origin/main...HEAD -- 'Flames/H*.md' | head -n 1)
           if [ -z "$HUNT_FILE" ]; then
-            echo "::error::Regeneration requested but no hunt file was found on draft/issue-${{ github.event.issue.number }}."
+            echo "::error::Regeneration requested but no hunt file was found on draft/issue-$ISSUE_NUMBER."
             exit 1
           fi
           echo "Regenerating existing hunt file: $HUNT_FILE"
@@ -120,6 +131,7 @@ jobs:
         id: parse_issue
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           # Use environment variable to safely handle issue body with special characters
           printf '%s' "$ISSUE_BODY" > /tmp/issue_body.txt
@@ -139,7 +151,7 @@ jobs:
           fi
 
           # Check if we have a downloaded CTI file
-          cti_file=".hearth/intel-drops/issue-${{ github.event.issue.number }}-cti.txt"
+          cti_file=".hearth/intel-drops/issue-${ISSUE_NUMBER}-cti.txt"
 
           # Check if the issue has manually pasted content (not the placeholder text)
           has_manual_content="false"
@@ -163,13 +175,21 @@ jobs:
         id: prepare_cti
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          # These values are parsed from the untrusted issue body. They must
+          # reach the script through env, never through ${{ }} in run:, or
+          # shell syntax in an issue (e.g. $(...)) would execute.
+          PARSED_FILE_URL: ${{ steps.parse_issue.outputs.file_url }}
+          PARSED_CTI_FILE: ${{ steps.parse_issue.outputs.cti_file }}
+          PARSED_SOURCE_URL: ${{ steps.parse_issue.outputs.source_url }}
+          PARSED_HAS_MANUAL_CONTENT: ${{ steps.parse_issue.outputs.has_manual_content }}
         run: |
           mkdir -p .hearth/intel-drops
 
-          file_url="${{ steps.parse_issue.outputs.file_url }}"
-          cti_file="${{ steps.parse_issue.outputs.cti_file }}"
-          source_url="${{ steps.parse_issue.outputs.source_url }}"
-          has_manual_content="${{ steps.parse_issue.outputs.has_manual_content }}"
+          file_url="$PARSED_FILE_URL"
+          cti_file="$PARSED_CTI_FILE"
+          source_url="$PARSED_SOURCE_URL"
+          has_manual_content="$PARSED_HAS_MANUAL_CONTENT"
 
           # First check if user has manually pasted content
           if [ "$has_manual_content" == "true" ]; then
@@ -202,14 +222,14 @@ jobs:
               # Fallback: download the content directly in this workflow
               # Use environment variable to safely pass issue body
               export ISSUE_BODY="$(cat /tmp/issue_body.txt)"
-              GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }} GITHUB_REPOSITORY=${{ github.repository }} ISSUE_NUMBER=${{ github.event.issue.number }} python .github/scripts/process_issue.py
+              GITHUB_TOKEN="$GH_TOKEN" python .github/scripts/process_issue.py
               # Check if the download was successful
               if [ -f "$cti_file" ]; then
                 echo "✅ Successfully downloaded CTI content"
                 cp "$cti_file" ".hearth/intel-drops/source_cti.txt"
               else
                 echo "❌ Auto-download failed. Please check the issue for details."
-                echo "The script has updated issue #${{ github.event.issue.number }} with error information."
+                echo "The script has updated issue #$ISSUE_NUMBER with error information."
                 echo ""
                 echo "To proceed, please either:"
                 echo "  1. Paste the article content directly into the issue (replace the CTI Content section)"
@@ -341,20 +361,24 @@ jobs:
         run: python scripts/backfill_data_sources.py --files "$HUNT_FILE"
 
       - name: "Commit and push generated hunt"
+        env:
+          HEARTH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
+          LABEL_NAME: ${{ github.event.label.name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           git config --global user.name 'hearthbot'
           git config --global user.email 'hearthbot@users.noreply.github.com'
           git add Incoming/ Flames/*.md
-          git commit -m "feat(draft): Update hunt from issue #${{ github.event.issue.number }}"
-          git remote set-url origin https://x-access-token:${{ secrets.HEARTH_TOKEN }}@github.com/${{ github.repository }}
+          git commit -m "feat(draft): Update hunt from issue #$ISSUE_NUMBER"
+          git remote set-url origin "https://x-access-token:${HEARTH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
           # Draft branches are disposable: a fresh submission or a regeneration
           # fully replaces any existing draft for the issue, so force-push in both
           # cases. Otherwise re-triggering an issue that already has a draft branch
           # fails with a non-fast-forward push rejection (issue #313).
-          if [ "${{ github.event.label.name }}" == "regenerate" ]; then
+          if [ "$LABEL_NAME" == "regenerate" ]; then
             git push --force
           else
-            git push --force --set-upstream origin draft/issue-${{ github.event.issue.number }}
+            git push --force --set-upstream origin "draft/issue-$ISSUE_NUMBER"
           fi
 
       - name: "Comment on issue with draft link"
