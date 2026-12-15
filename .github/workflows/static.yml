@@ -32,11 +32,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build and deploy are separate jobs on purpose. With upload and deploy in
+  # the same job, deploy-pages sometimes looks up the artifact before GitHub
+  # has registered it and fails with "No artifacts named github-pages were
+  # found" (actions/deploy-pages#451). Uploading in an earlier job avoids it.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -71,6 +71,13 @@ jobs:
           # Upload built dist folder
           path: "./dist"
 
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
