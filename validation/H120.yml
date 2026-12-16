@@ -1,0 +1,28 @@
+title: WMI or DCOM Host Spawning Command Interpreter
+description: Detects wmiprvse.exe (WMI) or mmc.exe (MMC20.Application DCOM) spawning cmd.exe or PowerShell,
+  indicating remote command execution through WMI or DCOM.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith:
+    - \wmiprvse.exe
+    - \mmc.exe
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: selection
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H120.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H120
+  fires_on:
+  - attack_techniques/T1021.003/impacket/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

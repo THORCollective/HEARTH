@@ -1,0 +1,33 @@
+title: NTDS.dit Extraction via Built-in Tools
+description: Detects ntdsutil IFM snapshot creation, wbadmin system state backup, or command lines referencing
+  ntds.dit such as copies from a volume shadow copy.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  ntdsutil_img:
+  - Image|endswith: \ntdsutil.exe
+  - OriginalFileName: ntdsutil.exe
+  ntdsutil_ifm:
+    CommandLine|contains: ifm
+  wbadmin_img:
+    Image|endswith: \wbadmin.exe
+  wbadmin_args:
+    CommandLine|contains|all:
+    - start
+    - systemstatebackup
+  ntds_file:
+    CommandLine|contains: ntds.dit
+  condition: (ntdsutil_img and ntdsutil_ifm) or (wbadmin_img and wbadmin_args) or ntds_file
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H116.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H116
+  fires_on:
+  - attack_techniques/T1003.003/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

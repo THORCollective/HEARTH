@@ -1,0 +1,44 @@
+title: Msiexec Proxy Execution via DLL Switch, Remote Quiet Install or Shell Child
+description: Detects msiexec.exe loading a DLL via /y or /z, quietly installing a package from an HTTP(S)
+  URL, or spawning cmd.exe, powershell.exe or rundll32.exe.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  msiexec:
+  - Image|endswith: \msiexec.exe
+  - OriginalFileName: msiexec.exe
+  dll_switch:
+    CommandLine|contains:
+    - ' /y'
+    - ' -y'
+    - ' /z'
+    - ' -z'
+  quiet:
+    CommandLine|contains:
+    - /q
+    - -q
+  url:
+    CommandLine|contains:
+    - http://
+    - https://
+  child_parent:
+    ParentImage|endswith: \msiexec.exe
+  child_image:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \rundll32.exe
+  condition: (msiexec and (dll_switch or (quiet and url))) or (child_parent and child_image)
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H115.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H115
+  fires_on:
+  - attack_techniques/T1218.007/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
