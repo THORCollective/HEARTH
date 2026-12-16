@@ -292,6 +292,14 @@ html,body{margin:0;padding:0;background:var(--bg);min-height:100%}
   margin:0;color:var(--fg);
 }
 .hl-pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Validation badge: the hunt's Sigma rule fired on a recorded attack. */
+.hl-valid{
+  display:inline-block;margin-left:8px;vertical-align:middle;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:oklch(0.80 0.13 150);padding:2px 7px;border-radius:999px;
+  border:1px solid oklch(0.66 0.14 150 / .55);text-decoration:none;white-space:nowrap;
+}
+a.hl-valid:hover{background:oklch(0.66 0.14 150 / .12)}
 .hl-pv-grid > div{
   padding:9px 12px;border:1px solid var(--line-soft);border-radius:8px;
   display:flex;flex-direction:column;gap:3px;
@@ -706,7 +714,12 @@ function HuntTable({ rows, onPick, picked }) {
           onClick={() => onPick(h)}
         >
           <div className="cell mono dim">{h.id}</div>
-          <div className="name">{h.title}</div>
+          <div className="name">
+            {h.title}
+            {h.validation?.status === 'validated' && (
+              <span className="hl-valid" title="Detection rule fired on a recorded attack">Validated</span>
+            )}
+          </div>
           <div className="cell"><CatTag cat={h.cat} /></div>
           <div className="cell mono">{h.tactic}</div>
           <div className="cell mono">{h.technique}</div>
@@ -745,6 +758,23 @@ function PreviewRail({ hunt }) {
           <b>{hunt.ds.length ? hunt.ds.map(dsName).join(', ') : hunt.source}</b>
         </div>
         <div><span className="mono caps">Contributor</span><b>{hunt.who}</b></div>
+        {hunt.validation && (
+          <div>
+            <span className="mono caps">Validation</span>
+            <b>
+              {hunt.validation.status === 'validated' ? (
+                <a className="hl-valid" style={{ marginLeft: 0 }}
+                  href={`https://github.com/THORCollective/HEARTH/blob/main/${hunt.validation.rule}`}
+                  target="_blank" rel="noopener"
+                  title="Sigma rule replayed against recorded attack data">
+                  Validated {hunt.validation.date}
+                </a>
+              ) : (
+                <>No public recording of this behaviour yet ({hunt.validation.date})</>
+              )}
+            </b>
+          </div>
+        )}
       </div>
       {hypothesis && (
         <div className="hl-pv-q">
@@ -1066,6 +1096,7 @@ function mapHunt(h) {
       : null,
     why: (h.why || '').split('\n').filter(Boolean).slice(0, 3).join(' ').replace(/^-\s*/gm, ''),
     notes: h.notes || '',
+    validation: h.validation || null,
   };
 }
 
