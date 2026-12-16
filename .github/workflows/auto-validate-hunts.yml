@@ -18,6 +18,10 @@ on:
         description: "Hunt IDs, space-separated (blank = hunts added in the last 14 days)"
         required: false
         default: ""
+      backfill:
+        description: "Backfill: the next 50 hunts with no validation status (ignores Hunt IDs)"
+        type: boolean
+        default: false
 
 concurrency:
   group: auto-validate-hunts
@@ -31,7 +35,9 @@ jobs:
     # The PR targets main, so only run from main's code.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A backfill batch stops starting hunts after 90 minutes, leaving time to
+    # package what it finished.
+    timeout-minutes: 120
     permissions:
       contents: read
       pull-requests: read
@@ -71,7 +77,12 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: cache/attack_data
-          key: attack-data-${{ hashFiles('scripts/validate_hunts.py') }}
+          # Cache keys are immutable, so key per run and restore the newest:
+          # each backfill batch then keeps the recordings it downloaded.
+          key: attack-data-${{ hashFiles('scripts/validate_hunts.py') }}-${{ github.run_id }}
+          restore-keys: |
+            attack-data-${{ hashFiles('scripts/validate_hunts.py') }}-
+            attack-data-
 
       - name: Draft and replay rules
         id: run
@@ -79,12 +90,18 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           HUNTS: ${{ inputs.hunts }}
+          BACKFILL: ${{ inputs.backfill }}
         run: |
           # Errors fail the workflow at the end, after the PR for the rest is open.
           mkdir -p "$RUNNER_TEMP/out"
           set +e
-          # shellcheck disable=SC2086  # HUNTS is a list of IDs; `--` keeps them positional
-          python scripts/auto_validate.py --since-days 14 --report "$RUNNER_TEMP/out/report.md" -- $HUNTS
+          if [ "$BACKFILL" = "true" ]; then
+            python scripts/auto_validate.py --backfill --limit 50 --time-budget 90 \
+              --report "$RUNNER_TEMP/out/report.md"
+          else
+            # shellcheck disable=SC2086  # HUNTS is a list of IDs; `--` keeps them positional
+            python scripts/auto_validate.py --since-days 14 --report "$RUNNER_TEMP/out/report.md" -- $HUNTS
+          fi
           echo "status=$?" >> "$GITHUB_OUTPUT"
 
       - name: Package changes
@@ -148,8 +165,11 @@ jobs:
       - name: Open PR
         env:
           GH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
+          BACKFILL: ${{ inputs.backfill }}
         run: |
           branch="auto-validate/$(date -u +%Y-%m-%d-%H%M)"
+          kind="Validation attempt"
+          if [ "$BACKFILL" = "true" ]; then kind="Validation backfill"; fi
           git config user.name "hearthbot"
           git config user.email "hearthbot@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
@@ -159,7 +179,7 @@ jobs:
           gh label create auto-validation --color 0E8A16 --force \
             --description "Automated validation attempt (scripts/auto_validate.py)"
           if ! gh pr create --base main --head "$branch" \
-            --title "Validation attempt: $(date -u +%Y-%m-%d)" \
+            --title "$kind: $(date -u +%Y-%m-%d)" \
             --body-file "$RUNNER_TEMP/in/report.md" \
             --label auto-validation --label needs-review; then
             git push origin --delete "$branch" || true

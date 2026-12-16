@@ -16,6 +16,7 @@ left untouched and retried next time. Everything lands in a PR for review.
 
     python scripts/auto_validate.py H592 H593 --report /tmp/report.md
     python scripts/auto_validate.py --since-days 7
+    python scripts/auto_validate.py --backfill --limit 50 --time-budget 90
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -52,6 +54,8 @@ MAX_RULE_CHARS = 6000
 NOTES_MAX_CHARS = 8000
 CONTROLS_PER_RULE = 2
 MAX_REPORT_CHARS = 60_000  # GitHub caps a PR body at 65,536
+# USD per million tokens, for the cost line in the report.
+PRICES = {"claude-opus-5-5": {"input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 5.0}}
 
 # Recordings of unrelated attacks, used as negative controls per log type. Each
 # was checked to parse with validate_hunts.py at the pinned dataset commit.
@@ -343,6 +347,7 @@ def make_rule_writer() -> RuleWriter:
     import anthropic
 
     client = anthropic.Anthropic(max_retries=5)
+    usage = {"calls": 0, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
 
     def write(hunt: dict, candidates: dict[str, list[str]]) -> dict:
         try:
@@ -351,6 +356,12 @@ def make_rule_writer() -> RuleWriter:
             raise RunAborted(f"API credentials rejected: {e}") from e
         except anthropic.APIError as e:
             raise vh.ValidationError(f"API error: {type(e).__name__}: {e}") from e
+        u = response.usage
+        usage["calls"] += 1
+        usage["input"] += u.input_tokens or 0
+        usage["output"] += u.output_tokens or 0
+        usage["cache_read"] += u.cache_read_input_tokens or 0
+        usage["cache_write"] += u.cache_creation_input_tokens or 0
         if response.stop_reason == "refusal":
             raise vh.ValidationError("model refused (after fallback)")
         if response.stop_reason == "max_tokens":
@@ -383,6 +394,7 @@ def make_rule_writer() -> RuleWriter:
             messages=[{"role": "user", "content": build_user_prompt(hunt, candidates)}],
         )
 
+    write.usage = usage
     return write
 
 
@@ -495,6 +507,31 @@ def recent_hunts(days: int) -> list[str]:
     return sorted(i for i in ids if vh.HUNT_ID_RE.match(i))
 
 
+def all_hunts() -> list[str]:
+    """Every hunt ID in the library, in ID order (H, B, M by number)."""
+    ids = [
+        p.stem
+        for d in vh.HUNT_DIRS
+        for p in (vh._REPO_ROOT / d).glob("*.md")
+        if vh.HUNT_ID_RE.match(p.stem)
+    ]
+    return sorted(ids, key=lambda i: ("HBM".index(i[0]), int(i[1:])))
+
+
+def usage_line(usage: dict | None) -> str:
+    if not usage or not usage["calls"]:
+        return ""
+    line = (
+        f"Model: `{MODEL}`, {usage['calls']} calls, {usage['input']:,} input + "
+        f"{usage['cache_read']:,} cached + {usage['output']:,} output tokens"
+    )
+    price = PRICES.get(MODEL)
+    if price:
+        cost = sum(usage[k] * price[k] for k in price) / 1e6
+        line += f", about ${cost:.2f}"
+    return line + "."
+
+
 def _cell(text: str) -> str:
     # Inline code, so text the model or a hunt can steer can't mention users,
     # close issues ("Closes #1") or render links. `|` must still be escaped.
@@ -502,32 +539,41 @@ def _cell(text: str) -> str:
     return "`" + text.replace("|", "\\|") + "`" if text else ""
 
 
-def render_report(results: list[dict]) -> str:
+ORDER = {"validated": 0, "error": 1, "aborted": 1, "untested": 2, "skipped": 3}
+
+
+def render_report(results: list[dict], usage: dict | None = None, note: str = "") -> str:
+    results = sorted(results, key=lambda r: ORDER.get(r["outcome"], 9))
+    counts = {o: sum(r["outcome"] == o for r in results) for o in ORDER}
+    summary = ", ".join(f"{n} {o}" for o, n in counts.items() if n)
     lines = [
         "Automated validation attempt. Each rule was written from the hunt text",
         "alone, then replayed against public recordings in "
         f"[{vh.DATASET_REPO}](https://github.com/{vh.DATASET_REPO}) "
         f"(`{vh.DATASET_COMMIT[:7]}`).",
         "",
-        "Before merging, check that each validated rule tests **the hunt's**",
-        "logic, not just the ATT&CK technique.",
+        f"**{summary}.** Before merging, check that each validated rule tests",
+        "**the hunt's** logic, not just the ATT&CK technique.",
         "",
-        "| Hunt | Outcome | Detail |",
-        "|---|---|---|",
     ]
+    if note:
+        lines += [note, ""]
+    lines += ["| Hunt | Outcome | Detail |", "|---|---|---|"]
     for r in results:
         lines.append(f"| {r['hunt']} | {r['outcome']} | {_cell(r['detail'])} |")
     for r in results:
-        if r["rule_text"]:
+        if r["outcome"] == "validated" and r["rule_text"]:
             lines += [
                 "",
-                f"<details><summary>{r['hunt']} rule ({r['outcome']})</summary>",
+                f"<details><summary>{r['hunt']} rule</summary>",
                 "",
                 "```yaml",
                 r["rule_text"].rstrip().replace("```", "'''"),
                 "```",
                 "</details>",
             ]
+    if usage_line(usage):
+        lines += ["", usage_line(usage)]
     out = "\n".join(lines) + "\n"
     if len(out) > MAX_REPORT_CHARS:
         out = out[:MAX_REPORT_CHARS] + "\n\n_Report truncated; see the run log._\n"
@@ -540,15 +586,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("hunts", nargs="*", help="hunt IDs (default: --since-days)")
     ap.add_argument("--since-days", type=int, default=7)
+    ap.add_argument(
+        "--backfill", action="store_true", help="any hunt without a status, in ID order"
+    )
     ap.add_argument("--limit", type=int, default=10, help="max hunts per run")
+    ap.add_argument(
+        "--time-budget", type=float, help="minutes; start no new hunt after this"
+    )
     ap.add_argument("--report", type=Path, help="write a markdown report here")
     args = ap.parse_args(argv)
 
     bad = [h for h in args.hunts if not vh.HUNT_ID_RE.match(h)]
     if bad:
         ap.error(f"not hunt IDs: {bad}")
+    if args.backfill and args.hunts:
+        ap.error("give hunt IDs or --backfill, not both")
+    if args.backfill:
+        pool = all_hunts()
+    else:
+        pool = args.hunts or recent_hunts(args.since_days)
     todo = []
-    for h in args.hunts or recent_hunts(args.since_days):
+    for h in pool:
         try:
             p = vh.hunt_file(h)
         except vh.ValidationError:
@@ -565,8 +623,17 @@ def main(argv: list[str] | None = None) -> int:
     index = load_index()
     write_rule = make_rule_writer()
     results = []
+    note = ""
+    start = time.monotonic()
     try:
-        for h in todo:
+        for n, h in enumerate(todo):
+            if args.time_budget and time.monotonic() - start > args.time_budget * 60:
+                note = (
+                    f"Stopped after {n} of {len(todo)} hunts (time budget); "
+                    "the rest are picked up next run."
+                )
+                print(note)
+                break
             r = attempt(h, index, write_rule)
             print(f"{r['outcome'].upper():9} {h}  {r['detail']}")
             results.append(r)
@@ -575,7 +642,9 @@ def main(argv: list[str] | None = None) -> int:
         results.append({"hunt": "-", "outcome": "aborted", "detail": str(e), "rule_text": ""})
     finally:
         if args.report:
-            args.report.write_text(render_report(results))
+            usage = getattr(write_rule, "usage", None)
+            args.report.write_text(render_report(results, usage, note))
+        print(usage_line(getattr(write_rule, "usage", None)))
     return 1 if any(r["outcome"] in ("error", "aborted") for r in results) else 0
 
 

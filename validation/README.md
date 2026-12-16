@@ -65,6 +65,15 @@ For each hunt:
 Before merging, check that each rule tests the hunt's own logic, not just its
 ATT&CK technique. To retry an `untested` hunt, delete its `validation` block.
 
+### Backfill
+
+To work through older hunts, run the workflow by hand with **backfill**
+ticked. Each run takes the next 50 hunts with no `validation` status, in ID
+order, and opens one PR. It stops starting new hunts after 90 minutes; the
+rest wait for the next run. Only one auto-validation PR is open at a time, so
+merge (or close) a batch before starting the next. The daily run also waits.
+
 ```bash
 python scripts/auto_validate.py H548 --report /tmp/report.md  # needs ANTHROPIC_API_KEY
+python scripts/auto_validate.py --backfill --limit 50 --time-budget 90
 ```
