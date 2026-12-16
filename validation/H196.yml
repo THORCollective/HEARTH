@@ -1,0 +1,32 @@
+title: IFEO Debugger/GlobalFlag or SilentProcessExit MonitorProcess Value Set
+description: Registry write of a Debugger or GlobalFlag value under Image File Execution Options, or MonitorProcess/ReportingMode
+  under SilentProcessExit, so attacker code runs when a legitimate binary launches or exits.
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  ifeo_key:
+    TargetObject|contains: \Microsoft\Windows NT\CurrentVersion\Image File Execution Options\
+  ifeo_value:
+    TargetObject|endswith:
+    - \Debugger
+    - \GlobalFlag
+  spe_key:
+    TargetObject|contains: \Microsoft\Windows NT\CurrentVersion\SilentProcessExit\
+  spe_value:
+    TargetObject|endswith:
+    - \MonitorProcess
+    - \ReportingMode
+  condition: (ifeo_key and ifeo_value) or (spe_key and spe_value)
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H196.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H196
+  fires_on:
+  - attack_techniques/T1546.012/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log

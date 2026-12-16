@@ -1,0 +1,33 @@
+title: ESC1 certificate request with requester-supplied alternate subject name
+description: Certify or Certipy requesting a certificate from a template while supplying an arbitrary
+  SAN/UPN to impersonate another account (ESC1 abuse).
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  certify_request:
+    CommandLine|contains|all:
+    - ' request '
+    - '/template:'
+  certify_san:
+    CommandLine|contains:
+    - '/altname:'
+    - '/upn:'
+  certipy_req:
+    CommandLine|contains|all:
+    - ' req '
+    - -template
+    - -upn
+  condition: (certify_request and certify_san) or certipy_req
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H153.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H153
+  fires_on:
+  - attack_techniques/T1649/certify_abuse/certify_esc1_abuse_sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

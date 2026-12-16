@@ -1,0 +1,25 @@
+title: Cron or RC Startup File Created or Modified on Linux Host
+description: File create/modify of /etc/crontab, /etc/cron.* (incl. cron.d), /var/spool/cron or /etc/rc.d,
+  the cron/rc persistence write that H184 hunts on appliances.
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|startswith:
+    - /etc/cron
+    - /var/spool/cron/
+    - /etc/rc.d/
+  condition: selection
+level: medium
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H184.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H184
+  fires_on:
+  - attack_techniques/T1053.003/cronjobs_entry/sysmon_linux.log
+  silent_on:
+  - attack_techniques/T1059.004/linux_discovery_tools/sysmon_linux.log
+  - attack_techniques/T1489/linux_service_stop_disable/sysmon_linux.log
