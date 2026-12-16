@@ -1,0 +1,28 @@
+title: GitHub Actions workflow file written during npm supply-chain compromise
+description: Detects creation of a .github/workflows YAML file on an endpoint or CI checkout, the transient
+  workflow-file drop the hunt lists as a high-fidelity signal of a malicious npm lifecycle hook (e.g.
+  format-check.yml style injection).
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains|all:
+    - .github
+    - workflows
+    TargetFilename|endswith:
+    - .yml
+    - .yaml
+  condition: selection
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H141.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H141
+  fires_on:
+  - attack_techniques/T1195.001/npm/workflow_yml_sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

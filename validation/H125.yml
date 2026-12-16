@@ -1,0 +1,32 @@
+title: InstallUtil Uninstall Switch Against Assembly in User-Writable Path
+description: Detects InstallUtil.exe run with /u (or action=uninstall) against an assembly in Temp or
+  AppData, proxy-executing .NET code.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  img:
+  - Image|endswith: \InstallUtil.exe
+  - OriginalFileName: InstallUtil.exe
+  uninstall:
+    CommandLine|contains:
+    - ' /u'
+    - ' -u'
+    - action=uninstall
+  path:
+    CommandLine|contains:
+    - \Temp\
+    - \AppData\
+  condition: img and uninstall and path
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H125.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H125
+  fires_on:
+  - attack_techniques/T1218.004/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
