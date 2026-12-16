@@ -41,6 +41,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from sigma.backends.sqlite import sqliteBackend
 from sigma.collection import SigmaCollection
+from sigma.exceptions import SigmaError
 from sigma.pipelines.sysmon import sysmon_pipeline
 
 from scripts.hunt_parser import parse_hunt_file
@@ -93,8 +94,11 @@ class ValidationError(Exception):
 
 def _http_get(url: str, limit: int) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "hearth-validate-hunts"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        body = r.read(limit + 1)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read(limit + 1)
+    except OSError as e:  # URLError, HTTPError and timeouts
+        raise ValidationError(f"{url}: download failed: {e}") from e
     if len(body) > limit:
         raise ValidationError(f"{url}: larger than {limit} bytes")
     return body
@@ -203,14 +207,22 @@ def parse_events(text: str) -> list[dict]:
 
 
 def load_table(rows: list[dict]) -> sqlite3.Connection:
-    cols = sorted({k for r in rows for k in r if k})
+    # SQLite column names are case-insensitive, and Sysmon spells some fields
+    # two ways (SourceProcessGuid / SourceProcessGUID): give each one column.
+    names: dict[str, list[str]] = {}
+    for k in sorted({k for r in rows for k in r if k}):
+        names.setdefault(k.lower(), []).append(k)
+    cols = sorted(names)
     db = sqlite3.connect(":memory:")
     quoted = ", ".join('"' + c.replace('"', '""') + '"' for c in cols) or '"_empty"'
     db.execute(f"CREATE TABLE logs ({quoted})")
     if cols:
         db.executemany(
             f"INSERT INTO logs VALUES ({','.join('?' * len(cols))})",
-            [[r.get(c) for c in cols] for r in rows],
+            [
+                [next((r[k] for k in names[c] if r.get(k) is not None), None) for c in cols]
+                for r in rows
+            ],
         )
     return db
 
@@ -218,8 +230,17 @@ def load_table(rows: list[dict]) -> sqlite3.Connection:
 # ---------- rules ----------
 
 
-def load_rule(path: Path) -> tuple[str, dict]:
+def load_rule(path: Path) -> tuple[str, dict, str | None]:
     """Return (SQL, hearth metadata) for a validation rule file."""
+    try:
+        return _load_rule(path)
+    except SigmaError as e:
+        raise ValidationError(f"{path.name}: invalid Sigma: {e}") from e
+
+
+def _load_rule(path: Path) -> tuple[str, dict, str | None]:
+    """Returns the rule's SQL, its hearth block, and a probe query (see
+    _probe_sql) or None."""
     collection = SigmaCollection.from_yaml(path.read_text())
     if collection.errors or len(collection.rules) != 1:
         raise ValidationError(f"{path.name}: expected exactly one valid Sigma rule")
@@ -239,25 +260,70 @@ def load_rule(path: Path) -> tuple[str, dict]:
     pipeline = (
         sysmon_pipeline() if rule.logsource.category in SYSMON_CATEGORIES else None
     )
+    # Read the rule's EventIDs before conversion: the pipeline rewrites the rule.
+    ids = {i for d in rule.detection.detections.values() for i in _event_ids(d)}
     sql = sqliteBackend(processing_pipeline=pipeline).convert(collection)[0]
-    return sql, meta
+    return sql, meta, _probe_sql(rule, pipeline, ids)
 
 
-def count_hits(sql: str, rows: list[dict]) -> int:
+def _event_ids(node) -> list:
+    """EventID values named anywhere in a parsed detection."""
+    if getattr(node, "field", None) == "EventID":
+        return [v.to_plain() for v in node.value]
+    return [i for child in getattr(node, "detection_items", []) for i in _event_ids(child)]
+
+
+def _probe_sql(rule, pipeline, ids: set) -> str | None:
+    """SQL matching every event of the kind a rule inspects: the same
+    logsource (the Sysmon pipeline adds the category's EventID) and the
+    EventIDs the rule names. A silent_on recording with no such events can't
+    show the rule stays quiet, it just never had a chance to fire. EventIDs
+    named only in a `not` filter count too, so this is a floor, not proof."""
+    if pipeline is None and not ids:
+        return None  # no event type to check (e.g. IIS); the column check still applies
+    ids = sorted(ids, key=str) or ["*"]
+    probe = SigmaCollection.from_dicts([{
+        "title": "probe",
+        "logsource": {
+            k: v for k, v in (
+                ("product", rule.logsource.product),
+                ("category", rule.logsource.category),
+                ("service", rule.logsource.service),
+            ) if v
+        },
+        "detection": {"sel": {"EventID": ids}, "condition": "sel"},
+    }])
+    return sqliteBackend(processing_pipeline=pipeline).convert(probe)[0]
+
+
+def count_hits(sql: str, rows: list[dict], probe: str | None = None) -> int:
+    """Events the rule matches. With `probe` (used for silent_on recordings),
+    first check the recording could have matched at all: it must log every
+    field the rule reads and contain events of the kind the rule inspects."""
     if not rows:
         # An empty recording would make every rule "silent" and pass.
         raise ValidationError("recording parsed to zero events")
     db = load_table(rows)
     try:
+        if probe is not None and not db.execute(probe).fetchone():
+            raise ValidationError(
+                "has no events of the kind this rule inspects, so it can't show "
+                "the rule stays quiet"
+            )
         return len(db.execute(sql).fetchall())
     except sqlite3.OperationalError as e:
-        if "no such column" in str(e):
-            return 0  # the recording never logs a field the rule needs
-        raise
+        if "no such column" not in str(e):
+            raise ValidationError(f"rule SQL failed: {e}") from e
+        if probe is not None:
+            raise ValidationError(
+                f"doesn't log a field this rule reads ({e}), so it can't show "
+                "the rule stays quiet"
+            ) from e
+        return 0  # a fires_on recording that never logs the field: no match
 
 
 def evaluate(rule_path: Path, fetch: Fetch = fetch_dataset) -> dict:
-    sql, meta = load_rule(rule_path)
+    sql, meta, probe = load_rule(rule_path)
     result = {
         "hunt": meta["hunt"],
         "rule": rule_path.as_posix(),
@@ -267,7 +333,9 @@ def evaluate(rule_path: Path, fetch: Fetch = fetch_dataset) -> dict:
     for key in ("fires_on", "silent_on"):
         for ds in meta[key]:
             try:
-                result[key][ds] = count_hits(sql, parse_events(fetch(ds)))
+                rows = parse_events(fetch(ds))
+                check = (probe or "SELECT 1 FROM logs") if key == "silent_on" else None
+                result[key][ds] = count_hits(sql, rows, check)
             except ValidationError as e:
                 raise ValidationError(f"{ds}: {e}") from e
     result["passed"] = all(n > 0 for n in result["fires_on"].values()) and not any(
