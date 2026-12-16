@@ -542,3 +542,9 @@ def test_export_and_replies_are_exclusive(repo):
 def test_linux_sysmon_logsource_is_accepted():
     assert av.rule_family({"product": "linux", "category": "process_creation"}) == "sysmon"
     assert av.rule_family({"product": "linux", "service": "auditd"}) is None
+
+
+def test_linux_rules_get_linux_controls():
+    sigma = GOOD_SIGMA.replace("product: windows", "product: linux")
+    doc = yaml.safe_load(av.build_rule(reply(sigma), H, CANDS))
+    assert doc["hearth"]["silent_on"] == av.CONTROLS["linux"]
