@@ -5355,6 +5355,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Apramey \"Apps\" S",
       "link": ""
@@ -5387,6 +5391,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Sydney Marrone",
       "link": "https://www.linkedin.com/in/sydneymarrone/"
@@ -5418,6 +5426,10 @@
       "network",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Sydney Marrone",
       "link": "https://www.linkedin.com/in/sydneymarrone/"
@@ -5450,6 +5462,10 @@
       "endpoint",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Sydney Marrone",
       "link": "https://www.linkedin.com/in/sydneymarrone/"
@@ -5482,6 +5498,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Anonymous",
       "link": ""
@@ -5513,6 +5533,10 @@
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Azrara",
       "link": "https://www.linkedin.com/in/azrara/"
@@ -5544,6 +5568,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Shaimon Weslley",
       "link": "https://www.linkedin.com/in/weslley-s-1540b356/"
@@ -5576,6 +5604,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Duc Viet Hoang",
       "link": "https://linkedin.com/in/hvdtsof/"
@@ -5608,6 +5640,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "samuel-lucas6",
       "link": ""
@@ -5640,6 +5676,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "tsof-smoky",
       "link": ""
@@ -5671,6 +5711,10 @@
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "p-o-s-t",
       "link": "https://github.com/p-o-s-t"
@@ -5705,6 +5749,11 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "validated",
+      "date": "2026-12-16",
+      "rule": "validation/H062.yml"
+    },
     "submitter": {
       "name": "p-o-s-t",
       "link": "https://github.com/p-o-s-t"
@@ -5737,6 +5786,10 @@
       "endpoint",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "odanh",
       "link": ""
@@ -5768,6 +5821,10 @@
     "data_source_categories": [
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "DarkWizardCatcher",
       "link": ""
@@ -5800,6 +5857,10 @@
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -5835,6 +5896,10 @@
       "endpoint",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -5871,6 +5936,10 @@
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -5908,6 +5977,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -5945,6 +6018,10 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -5978,6 +6055,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6012,6 +6093,10 @@
       "windows",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6045,6 +6130,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6084,6 +6173,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6120,6 +6213,10 @@
       "network",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6157,6 +6254,10 @@
       "network",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6196,6 +6297,10 @@
       "identity",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6235,6 +6340,10 @@
       "network",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6278,6 +6387,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6317,6 +6430,10 @@
       "windows",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6356,6 +6473,10 @@
       "windows",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6397,6 +6518,10 @@
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6435,6 +6560,10 @@
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6472,6 +6601,10 @@
       "windows",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6511,6 +6644,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6545,6 +6682,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6582,6 +6723,10 @@
       "windows",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6620,6 +6765,10 @@
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6660,6 +6809,10 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6698,6 +6851,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6736,6 +6893,10 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6776,6 +6937,10 @@
       "windows",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6811,6 +6976,10 @@
       "web_proxy",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6846,6 +7015,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6881,6 +7054,10 @@
       "endpoint",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6917,6 +7094,10 @@
       "endpoint",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6957,6 +7138,10 @@
       "identity",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -6995,6 +7180,10 @@
       "web_proxy",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -7031,6 +7220,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -7068,6 +7261,10 @@
       "network",
       "cloud"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
@@ -7104,6 +7301,10 @@
       "endpoint",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-16"
+    },
     "submitter": {
       "name": "Jinx (THOR Collective)",
       "link": ""
