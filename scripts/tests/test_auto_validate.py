@@ -455,3 +455,85 @@ def test_main_aborts_on_bad_credentials_but_keeps_the_report(repo, monkeypatch, 
     report = tmp_path / "r.md"
     assert av.main(["H990", "--report", str(report)]) == 1
     assert "aborted" in report.read_text()
+
+
+# ---------- backfill ----------
+
+
+def test_all_hunts_in_id_order_skipping_non_hunts(repo):
+    for d, name in [("Flames", "H1000.md"), ("Flames", "H002.md"), ("Flames", "secret.md"),
+                    ("Embers", "B001.md"), ("Alchemy", "M001.md")]:
+        (repo / d).mkdir(exist_ok=True)
+        (repo / d / name).write_text(HUNT)
+    assert av.all_hunts() == ["H002", "H990", "H1000", "B001", "M001"]
+
+
+def run_main(repo, monkeypatch, tmp_path, argv, attempt=None):
+    seen = []
+
+    def fake_attempt(h, *a, **k):
+        seen.append(h)
+        return {"hunt": h, "outcome": "untested", "detail": "ok", "rule_text": ""}
+
+    monkeypatch.setattr(av, "attempt", attempt or fake_attempt)
+    monkeypatch.setattr(av, "load_index", lambda: INDEX)
+    monkeypatch.setattr(av, "make_rule_writer", lambda: None)
+    report = tmp_path / "r.md"
+    code = av.main([*argv, "--report", str(report)])
+    return code, seen, report.read_text()
+
+
+def test_backfill_skips_hunts_with_a_status_and_respects_limit(repo, monkeypatch, tmp_path):
+    for i in (991, 992, 993):
+        text = HUNT.replace("H990", f"H{i}")
+        if i == 991:
+            text = vh.set_validation(text, "untested", "2026-12-01")
+        (repo / "Flames" / f"H{i}.md").write_text(text)
+    code, seen, _ = run_main(repo, monkeypatch, tmp_path, ["--backfill", "--limit", "2"])
+    assert code == 0 and seen == ["H990", "H992"]
+
+
+def test_backfill_with_ids_is_an_error(repo, monkeypatch, tmp_path):
+    with pytest.raises(SystemExit):
+        run_main(repo, monkeypatch, tmp_path, ["--backfill", "H990"])
+
+
+def test_report_puts_validated_first_and_shows_only_their_rules():
+    out = av.render_report([
+        {"hunt": "H1", "outcome": "untested", "detail": "d", "rule_text": "failed: rule\n"},
+        {"hunt": "H2", "outcome": "validated", "detail": "d", "rule_text": "good: rule\n"},
+    ])
+    assert out.index("| H2 |") < out.index("| H1 |")
+    assert "good: rule" in out and "failed: rule" not in out
+    assert "**1 validated, 1 untested.**" in out
+
+
+def test_export_then_replies_round_trip(repo, monkeypatch, tmp_path):
+    monkeypatch.setattr(av, "load_index", lambda: INDEX)
+    out = tmp_path / "p.json"
+    assert av.main(["H990", "--export-prompts", str(out)]) == 0
+    data = json.loads(out.read_text())
+    assert data["system"] == av.SYSTEM_PROMPT
+    assert [h["id"] for h in data["hunts"]] == ["H990"]
+    assert COM in data["hunts"][0]["prompt"]
+    assert hunt_validation(repo) is None  # export writes nothing to the repo
+
+    replies = tmp_path / "r.json"
+    replies.write_text(json.dumps({"H990": reply()}))
+    real = av.attempt
+    monkeypatch.setattr(av, "attempt", lambda h, i, w: real(h, i, w, fake_fetch))
+    report = tmp_path / "report.md"
+    assert av.main(["H990", "--replies", str(replies), "--report", str(report)]) == 0
+    assert hunt_validation(repo)["status"] == "validated"
+    assert "Claude Code session" in report.read_text()
+
+
+def test_replies_missing_a_hunt_is_an_error_not_a_write(repo):
+    r = av.attempt("H990", INDEX, av.replies_writer({}), fake_fetch)
+    assert r["outcome"] == "error" and "no reply" in r["detail"]
+    assert (repo / "Flames" / "H990.md").read_text() == HUNT
+
+
+def test_export_and_replies_are_exclusive(repo):
+    with pytest.raises(SystemExit):
+        av.main(["H990", "--export-prompts", "a", "--replies", "b"])

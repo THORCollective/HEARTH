@@ -16,6 +16,13 @@ left untouched and retried next time. Everything lands in a PR for review.
 
     python scripts/auto_validate.py H592 H593 --report /tmp/report.md
     python scripts/auto_validate.py --since-days 7
+
+Drafting the rules outside the API (e.g. in a Claude Code session):
+
+    python scripts/auto_validate.py --backfill --limit 50 --export-prompts /tmp/p.json
+    # ...write {"H001": {"decision", "reason", "sigma", "fires_on"}, ...} to replies.json
+    python scripts/auto_validate.py --backfill --limit 50 --replies replies.json \\
+        --report /tmp/report.md
 """
 
 from __future__ import annotations
@@ -386,6 +393,36 @@ def make_rule_writer() -> RuleWriter:
     return write
 
 
+def replies_writer(replies: dict) -> RuleWriter:
+    """Rule writer backed by replies drafted elsewhere. Each reply is checked
+    by build_rule exactly like a live model reply."""
+
+    def write(hunt: dict, candidates: dict[str, list[str]]) -> dict:
+        entry = replies.get(hunt["id"])
+        if entry is None:
+            raise vh.ValidationError("no reply provided for this hunt")
+        return entry
+
+    return write
+
+
+def export_prompts(todo: list[str], index: list[str], out: Path) -> int:
+    """Write the system prompt and one user prompt per hunt that has candidate
+    recordings, for drafting replies outside the API."""
+    hunts = []
+    for h in todo:
+        path = vh.hunt_file(h)
+        hunt = parse_hunt_file(path, path.parent.name)
+        candidates = candidates_for(hunt.get("techniques") or [], index)
+        if candidates:
+            hunts.append({"id": h, "prompt": build_user_prompt(hunt, candidates)})
+    out.write_text(json.dumps(
+        {"system": SYSTEM_PROMPT, "response_schema": RESPONSE_SCHEMA, "hunts": hunts},
+        indent=1, ensure_ascii=False,
+    ))
+    return len(hunts)
+
+
 # ---------- one hunt ----------
 
 
@@ -495,6 +532,17 @@ def recent_hunts(days: int) -> list[str]:
     return sorted(i for i in ids if vh.HUNT_ID_RE.match(i))
 
 
+def all_hunts() -> list[str]:
+    """Every hunt ID in the library, in ID order (H, B, M by number)."""
+    ids = [
+        p.stem
+        for d in vh.HUNT_DIRS
+        for p in (vh._REPO_ROOT / d).glob("*.md")
+        if vh.HUNT_ID_RE.match(p.stem)
+    ]
+    return sorted(ids, key=lambda i: ("HBM".index(i[0]), int(i[1:])))
+
+
 def _cell(text: str) -> str:
     # Inline code, so text the model or a hunt can steer can't mention users,
     # close issues ("Closes #1") or render links. `|` must still be escaped.
@@ -502,26 +550,33 @@ def _cell(text: str) -> str:
     return "`" + text.replace("|", "\\|") + "`" if text else ""
 
 
-def render_report(results: list[dict]) -> str:
+ORDER = {"validated": 0, "error": 1, "aborted": 1, "untested": 2, "skipped": 3}
+
+
+def render_report(results: list[dict], note: str = "") -> str:
+    results = sorted(results, key=lambda r: ORDER.get(r["outcome"], 9))
+    counts = {o: sum(r["outcome"] == o for r in results) for o in ORDER}
+    summary = ", ".join(f"{n} {o}" for o, n in counts.items() if n)
     lines = [
         "Automated validation attempt. Each rule was written from the hunt text",
         "alone, then replayed against public recordings in "
         f"[{vh.DATASET_REPO}](https://github.com/{vh.DATASET_REPO}) "
         f"(`{vh.DATASET_COMMIT[:7]}`).",
         "",
-        "Before merging, check that each validated rule tests **the hunt's**",
-        "logic, not just the ATT&CK technique.",
+        f"**{summary}.** Before merging, check that each validated rule tests",
+        "**the hunt's** logic, not just the ATT&CK technique.",
         "",
-        "| Hunt | Outcome | Detail |",
-        "|---|---|---|",
     ]
+    if note:
+        lines += [note, ""]
+    lines += ["| Hunt | Outcome | Detail |", "|---|---|---|"]
     for r in results:
         lines.append(f"| {r['hunt']} | {r['outcome']} | {_cell(r['detail'])} |")
     for r in results:
-        if r["rule_text"]:
+        if r["outcome"] == "validated" and r["rule_text"]:
             lines += [
                 "",
-                f"<details><summary>{r['hunt']} rule ({r['outcome']})</summary>",
+                f"<details><summary>{r['hunt']} rule</summary>",
                 "",
                 "```yaml",
                 r["rule_text"].rstrip().replace("```", "'''"),
@@ -540,15 +595,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("hunts", nargs="*", help="hunt IDs (default: --since-days)")
     ap.add_argument("--since-days", type=int, default=7)
+    ap.add_argument(
+        "--backfill", action="store_true", help="any hunt without a status, in ID order"
+    )
     ap.add_argument("--limit", type=int, default=10, help="max hunts per run")
     ap.add_argument("--report", type=Path, help="write a markdown report here")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--export-prompts", type=Path, help="write prompts for these hunts and stop"
+    )
+    mode.add_argument(
+        "--replies", type=Path, help="use drafted replies (JSON by hunt ID), not the API"
+    )
     args = ap.parse_args(argv)
 
     bad = [h for h in args.hunts if not vh.HUNT_ID_RE.match(h)]
     if bad:
         ap.error(f"not hunt IDs: {bad}")
+    if args.backfill and args.hunts:
+        ap.error("give hunt IDs or --backfill, not both")
+    if args.backfill:
+        pool = all_hunts()
+    else:
+        pool = args.hunts or recent_hunts(args.since_days)
     todo = []
-    for h in args.hunts or recent_hunts(args.since_days):
+    for h in pool:
         try:
             p = vh.hunt_file(h)
         except vh.ValidationError:
@@ -563,7 +634,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     index = load_index()
-    write_rule = make_rule_writer()
+    if args.export_prompts:
+        n = export_prompts(todo, index, args.export_prompts)
+        print(f"exported {n} prompts ({len(todo) - n} hunts have no candidates)")
+        return 0
+    if args.replies:
+        write_rule = replies_writer(json.loads(args.replies.read_text()))
+        note = "Rules drafted in a Claude Code session from exported prompts."
+    else:
+        write_rule = make_rule_writer()
+        note = ""
     results = []
     try:
         for h in todo:
@@ -575,7 +655,7 @@ def main(argv: list[str] | None = None) -> int:
         results.append({"hunt": "-", "outcome": "aborted", "detail": str(e), "rule_text": ""})
     finally:
         if args.report:
-            args.report.write_text(render_report(results))
+            args.report.write_text(render_report(results, note))
     return 1 if any(r["outcome"] in ("error", "aborted") for r in results) else 0
 
 
