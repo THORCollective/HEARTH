@@ -1,0 +1,176 @@
+name: Auto-validate New Hunts
+
+# Drafts a Sigma rule for each recent hunt that has no validation status yet,
+# replays it against public attack recordings (scripts/auto_validate.py) and
+# opens one PR with the results. Nothing reaches main without review.
+#
+# Two jobs so the write token never shares a runner with installed packages or
+# model output: `validate` has a read-only token and hands over a patch; `pr`
+# installs nothing, checks the patch only touches hunt files and validation
+# rules, and opens the PR.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      hunts:
+        description: "Hunt IDs, space-separated (blank = hunts added in the last 14 days)"
+        required: false
+        default: ""
+
+concurrency:
+  group: auto-validate-hunts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # The PR targets main, so only run from main's code.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.patch.outputs.changed }}
+      status: ${{ steps.run.outputs.status }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # recent_hunts() reads git log
+          persist-credentials: false
+
+      # One open PR at a time: its hunts have no status on main yet, so a
+      # second run would redo them.
+      - name: Skip if an earlier run's PR is still open
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --state open --label auto-validation --json number --jq length)
+          echo "open=$open" >> "$GITHUB_OUTPUT"
+          if [ "$open" != "0" ]; then
+            echo "::notice::An auto-validation PR is still open; skipping this run."
+          fi
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: steps.gate.outputs.open == '0'
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        if: steps.gate.outputs.open == '0'
+        run: pip install -r requirements.txt
+
+      - name: Cache attack recordings
+        if: steps.gate.outputs.open == '0'
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: cache/attack_data
+          key: attack-data-${{ hashFiles('scripts/validate_hunts.py') }}
+
+      - name: Draft and replay rules
+        id: run
+        if: steps.gate.outputs.open == '0'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HUNTS: ${{ inputs.hunts }}
+        run: |
+          # Errors fail the workflow at the end, after the PR for the rest is open.
+          mkdir -p "$RUNNER_TEMP/out"
+          set +e
+          # shellcheck disable=SC2086  # HUNTS is a list of IDs; `--` keeps them positional
+          python scripts/auto_validate.py --since-days 14 --report "$RUNNER_TEMP/out/report.md" -- $HUNTS
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Package changes
+        id: patch
+        if: steps.gate.outputs.open == '0'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git add -A -- Flames Embers Alchemy validation
+          git diff --cached --binary > "$RUNNER_TEMP/out/changes.patch"
+          if [ -s "$RUNNER_TEMP/out/changes.patch" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.patch.outputs.changed == 'true'
+        with:
+          name: auto-validate
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+
+  pr:
+    needs: validate
+    if: needs.validate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: auto-validate
+          path: ${{ runner.temp }}/in
+
+      - name: Check the patch only touches hunts and rules
+        run: |
+          patch="$RUNNER_TEMP/in/changes.patch"
+          if [ ! -s "$RUNNER_TEMP/in/report.md" ]; then
+            echo "::error::Changes but no report; not opening a PR."
+            exit 1
+          fi
+          bad=$(git apply --numstat "$patch" | cut -f3- \
+            | grep -Ev '^((Flames|Embers|Alchemy)/[HBM][0-9]{3,}\.md|validation/[HBM][0-9]{3,}\.yml)$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Patch touches unexpected paths: $bad"
+            exit 1
+          fi
+          # Only plain edits and new regular files: no deletes, renames, modes or symlinks.
+          odd=$(git apply --summary "$patch" | grep -Ev '^ create mode 100644 validation/[HBM][0-9]{3,}\.yml$' || true)
+          if [ -n "$odd" ]; then
+            echo "::error::Patch has unexpected file operations: $odd"
+            exit 1
+          fi
+          git apply --index "$patch"
+
+      - name: Open PR
+        env:
+          GH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
+        run: |
+          branch="auto-validate/$(date -u +%Y-%m-%d-%H%M)"
+          git config user.name "hearthbot"
+          git config user.email "hearthbot@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git checkout -b "$branch"
+          git commit -m "feat(validation): automated validation attempt"
+          git push origin "$branch"
+          gh label create auto-validation --color 0E8A16 --force \
+            --description "Automated validation attempt (scripts/auto_validate.py)"
+          if ! gh pr create --base main --head "$branch" \
+            --title "Validation attempt: $(date -u +%Y-%m-%d)" \
+            --body-file "$RUNNER_TEMP/in/report.md" \
+            --label auto-validation --label needs-review; then
+            git push origin --delete "$branch" || true
+            exit 1
+          fi
+
+  report-errors:
+    needs: [validate, pr]
+    if: always() && needs.validate.result == 'success' && needs.validate.outputs.status != '' && needs.validate.outputs.status != '0'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::auto_validate.py reported errors; see the validate job's Draft and replay rules step."
+          exit 1

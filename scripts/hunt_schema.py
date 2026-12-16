@@ -31,7 +31,7 @@ DATA_SOURCE_CATEGORIES = (
 # Result of replaying the hunt's Sigma rule (validation/<ID>.yml) against
 # recorded attack data with scripts/validate_hunts.py. "validated": the rule
 # fired on a recording of the hunted behaviour and stayed silent on benign
-# recordings. "untested": checked, but no public recording of the behaviour.
+# recordings. "untested": tried, but no rule passed replay on public recordings.
 VALIDATION_STATUSES = ("validated", "untested")
 
 HUNT_SCHEMA: dict = {

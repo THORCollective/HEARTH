@@ -40,3 +40,31 @@ to ASCII.
 
 Write the rule from the hunt text before you look at the recording. A rule
 tuned to a log you've already read proves less.
+
+## Automated attempts
+
+`scripts/auto_validate.py` tries new hunts automatically. The **Auto-validate
+New Hunts** workflow runs it daily on hunts added in the last 14 days that have
+no `validation` status yet, and opens one PR with the results.
+
+For each hunt:
+
+1. It lists recordings filed under the hunt's ATT&CK parent techniques, in a
+   log format the replay can parse (Sysmon, Security XML, IIS).
+2. Claude writes a rule from the hunt text and picks `fires_on` recordings by
+   path. It never sees a recording's contents.
+3. The script picks `silent_on` itself: recordings of unrelated attacks in the
+   same log type.
+
+| Outcome   | What lands in the PR                                                             |
+| --------- | -------------------------------------------------------------------------------- |
+| validated | `validation/<ID>.yml` and `status: validated`                                    |
+| untested  | `status: untested` (no usable recording, the model declined, or the rule failed replay) |
+| error     | nothing, so the hunt is retried next run                                         |
+
+Before merging, check that each rule tests the hunt's own logic, not just its
+ATT&CK technique. To retry an `untested` hunt, delete its `validation` block.
+
+```bash
+python scripts/auto_validate.py H548 --report /tmp/report.md  # needs ANTHROPIC_API_KEY
+```
