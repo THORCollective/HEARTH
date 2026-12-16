@@ -19,6 +19,18 @@ export type DataSourceCategoryId =
   | "macos"
   | "appliance";
 
+/** Mirrors VALIDATION_STATUSES in scripts/hunt_schema.py. */
+export type ValidationStatus = "validated" | "untested";
+
+/** Result of replaying the hunt's Sigma rule against recorded attack data. */
+export interface HuntValidation {
+  status: ValidationStatus;
+  /** ISO date the replay last ran. */
+  date: string;
+  /** Repo path of the Sigma rule, e.g. validation/H560.yml. Set when validated. */
+  rule?: string;
+}
+
 export interface DetectionQuery {
   platform: string;
   description?: string;
@@ -42,6 +54,7 @@ export interface Hunt {
   data_source_categories?: DataSourceCategoryId[];
   detection_queries?: DetectionQuery[];
   false_positive_notes?: string;
+  validation?: HuntValidation;
   submitter: { name: string; link: string };
   why: string;
   references: string;

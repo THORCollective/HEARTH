@@ -1,0 +1,287 @@
+"""Offline contract of scripts.validate_hunts (no network: fetch is faked)."""
+
+import hashlib
+from pathlib import Path
+
+import pytest
+from scripts import validate_hunts as vh
+from scripts.hunt_parser import parse_hunt_file
+from scripts.hunt_schema import validate_hunt
+
+FIXTURES = Path(__file__).parent / "fixtures" / "attack_data"
+REPO = Path(__file__).resolve().parents[2]
+
+FAKE = {
+    "emerging_threats/nemesiis/iis.log": "nemesiis_iis.log",
+    "emerging_threats/iis2bleed/iis.log": "iis2bleed_iis.log",
+    "attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log": "sysmon_com_hijack.log",
+}
+
+
+def fake_fetch(path):
+    return (FIXTURES / FAKE[path]).read_text()
+
+
+def write_rule(tmp_path, hunt, detection, logsource, fires_on, silent_on):
+    p = tmp_path / f"{hunt}.yml"
+    p.write_text(
+        "title: t\n"
+        f"logsource: {logsource}\n"
+        f"detection:\n{detection}\n"
+        "hearth:\n"
+        f"  hunt: {hunt}\n"
+        f"  fires_on: {fires_on}\n"
+        f"  silent_on: {silent_on}\n"
+    )
+    return p
+
+
+# ---------- parsing ----------
+
+
+def test_parses_iis_and_adds_decoded_uri():
+    rows = vh.parse_events(fake_fetch("emerging_threats/nemesiis/iis.log"))
+    assert len(rows) == 2
+    assert "#If" in rows[0]["cs-uri-stem-decoded"]
+    assert "%23If" in rows[0]["cs-uri-stem"]
+
+
+def test_parses_sysmon_xml():
+    rows = vh.parse_events(
+        fake_fetch("attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log")
+    )
+    reg = [r for r in rows if r["EventID"] == 13]
+    assert reg and reg[0]["TargetObject"].startswith("HKU\\")
+
+
+def test_unknown_format_is_rejected():
+    with pytest.raises(vh.ValidationError, match="unrecognised"):
+        vh.parse_events("just some text\n")
+
+
+# ---------- evaluate ----------
+
+
+def test_shipped_h560_rule_passes():
+    r = vh.evaluate(
+        REPO / "validation" / "H560.yml",
+        fetch=lambda p: (
+            fake_fetch(p)
+            if p in FAKE
+            else fake_fetch("emerging_threats/iis2bleed/iis.log")
+        ),
+    )
+    assert r["passed"]
+    assert r["fires_on"]["emerging_threats/nemesiis/iis.log"] == 2
+
+
+def test_rule_that_never_fires_fails(tmp_path):
+    rule = write_rule(
+        tmp_path,
+        "H560",
+        "  sel: {cs-uri-stem-decoded|contains: 'not-in-any-log'}\n  condition: sel",
+        "{category: webserver}",
+        "[emerging_threats/nemesiis/iis.log]",
+        "[emerging_threats/iis2bleed/iis.log]",
+    )
+    assert not vh.evaluate(rule, fetch=fake_fetch)["passed"]
+
+
+def test_overbroad_rule_fails_on_benign_data(tmp_path):
+    rule = write_rule(
+        tmp_path,
+        "H560",
+        "  sel: {cs-uri-stem-decoded|contains: '/'}\n  condition: sel",
+        "{category: webserver}",
+        "[emerging_threats/nemesiis/iis.log]",
+        "[emerging_threats/iis2bleed/iis.log]",
+    )
+    r = vh.evaluate(rule, fetch=fake_fetch)
+    assert r["fires_on"]["emerging_threats/nemesiis/iis.log"] > 0
+    assert not r["passed"]
+
+
+def test_sysmon_rule_gets_event_id_from_pipeline(tmp_path):
+    # The H177 fix: the per-user key is logged as HKU\<SID>_Classes\CLSID.
+    rule = write_rule(
+        tmp_path,
+        "H177",
+        "  sel:\n    TargetObject|contains: '_Classes\\CLSID\\'\n"
+        "    TargetObject|endswith: '\\InprocServer32\\(Default)'\n  condition: sel",
+        "{category: registry_set, product: windows}",
+        "[attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log]",
+        "[emerging_threats/iis2bleed/iis.log]",
+    )
+    r = vh.evaluate(rule, fetch=fake_fetch)
+    assert (
+        r["fires_on"]["attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log"]
+        == 1
+    )
+    assert r["passed"]
+
+
+def test_empty_recording_cannot_count_as_silent(tmp_path):
+    rule = write_rule(
+        tmp_path,
+        "H560",
+        "  sel: {cs-uri-stem-decoded|contains: '#If'}\n  condition: sel",
+        "{category: webserver}",
+        "[emerging_threats/nemesiis/iis.log]",
+        "[emerging_threats/iis2bleed/iis.log]",
+    )
+    empty = "#Software: Microsoft Internet Information Services 10.0\n"
+    with pytest.raises(vh.ValidationError, match="zero events"):
+        vh.evaluate(rule, fetch=lambda p: empty if "iis2bleed" in p else fake_fetch(p))
+
+
+@pytest.mark.parametrize(
+    "meta, msg",
+    [
+        ("  hunt: H999\n  fires_on: [a.log]\n  silent_on: [b.log]\n", "file name"),
+        ("  hunt: H560\n  fires_on: [a.log]\n", "silent_on"),
+        ("  hunt: H560\n  fires_on: []\n  silent_on: [b.log]\n", "fires_on"),
+    ],
+)
+def test_rule_metadata_is_enforced(tmp_path, meta, msg):
+    p = tmp_path / "H560.yml"
+    p.write_text(
+        "title: t\nlogsource: {category: webserver}\n"
+        "detection:\n  sel: {cs-method: GET}\n  condition: sel\nhearth:\n" + meta
+    )
+    with pytest.raises(vh.ValidationError, match=msg):
+        vh.load_rule(p)
+
+
+# ---------- fetch ----------
+
+
+def lfs_get(data):
+    pointer = (
+        f"version https://git-lfs.github.com/spec/v1\n"
+        f"oid sha256:{hashlib.sha256(data).hexdigest()}\nsize {len(data)}\n"
+    ).encode()
+
+    def get(url, limit):
+        return pointer if url.startswith(vh.POINTER_URL) else data
+
+    return get
+
+
+def test_fetch_verifies_and_caches(tmp_path):
+    data = b"2026-01-01 00:00:00 x GET / - 80\n"
+    assert (
+        vh.fetch_dataset("a/b.log", get=lfs_get(data), cache=tmp_path) == data.decode()
+    )
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_fetch_rejects_tampered_download(tmp_path):
+    get = lfs_get(b"real")
+
+    def tampered(url, limit):
+        return get(url, limit) if url.startswith(vh.POINTER_URL) else b"evil"
+
+    with pytest.raises(vh.ValidationError, match="does not match"):
+        vh.fetch_dataset("a/b.log", get=tampered, cache=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "../etc/passwd.log",
+        "/abs/x.log",
+        "a/../b.log",
+        "a/b.txt",
+        "a/b.log?x=1",
+        "https://evil/x.log",
+    ],
+)
+def test_fetch_rejects_unsafe_paths(tmp_path, path):
+    with pytest.raises(vh.ValidationError, match="bad dataset path"):
+        vh.fetch_dataset(path, get=lambda u, n: b"", cache=tmp_path)
+
+
+# ---------- hunt frontmatter ----------
+
+HUNT = (
+    "---\n"
+    "id: H990\n"
+    "category: Flames\n"
+    "hypothesis: Adversaries hijack per-user COM objects for persistence.\n"
+    "tactics:\n  - Persistence\n"
+    "techniques:\n  - T1546.015\n"
+    "tags:\n  - com\n"
+    "submitter:\n  name: Test\n  link: ''\n"
+    "---\n\n"
+    "## Why\n- because\n\n"
+    "## References\n- example\n"
+)
+
+
+def test_set_validation_round_trips_and_replaces(tmp_path):
+    once = vh.set_validation(HUNT, "untested", "2026-12-16")
+    twice = vh.set_validation(once, "validated", "2026-12-17", "validation/H990.yml")
+    assert twice.count("validation:") == 1
+    assert twice.endswith("## References\n- example\n")
+    f = tmp_path / "H990.md"
+    f.write_text(twice)
+    hunt = parse_hunt_file(f, "Flames")
+    assert hunt["validation"] == {
+        "status": "validated",
+        "date": "2026-12-17",
+        "rule": "validation/H990.yml",
+    }
+
+
+BASE = {
+    "id": "H990",
+    "category": "Flames",
+    "hypothesis": "A hypothesis long enough.",
+    "tactics": ["Persistence"],
+    "tags": ["x"],
+    "submitter": {"name": "T"},
+}
+
+
+@pytest.mark.parametrize(
+    "validation, ok",
+    [
+        (
+            {
+                "status": "validated",
+                "date": "2026-12-16",
+                "rule": "validation/H990.yml",
+            },
+            True,
+        ),
+        ({"status": "untested", "date": "2026-12-16"}, True),
+        (
+            {"status": "validated", "date": "2026-12-16"},
+            False,
+        ),  # validated needs its rule
+        ({"status": "passed", "date": "2026-12-16"}, False),
+        ({"status": "untested", "date": "2026-12-16", "rule": "../x.yml"}, False),
+    ],
+)
+def test_schema_validation_field(validation, ok):
+    assert (validate_hunt({**BASE, "validation": validation}) == []) is ok
+
+
+def test_validated_claims_need_a_matching_rule_file(tmp_path, monkeypatch):
+    flames = tmp_path / "Flames"
+    flames.mkdir()
+    (tmp_path / "validation").mkdir()
+    rule = tmp_path / "validation" / "H990.yml"
+    rule.write_text("x")
+    claims = {"H990": "validation/H990.yml",  # ok
+              "H991": "validation/H990.yml",  # borrows another hunt's rule
+              "H992": "validation/H992.yml"}  # rule file does not exist
+    for hid, ref in claims.items():
+        text = vh.set_validation(HUNT.replace("H990", hid), "validated", "2026-12-16", ref)
+        (flames / f"{hid}.md").write_text(text)
+    monkeypatch.setattr(vh, "_REPO_ROOT", tmp_path)
+    assert vh.check_claims([rule]) == [
+        "H991: validation.rule must be validation/H991.yml",
+        "H992: marked validated but validation/H992.yml is missing",
+    ]

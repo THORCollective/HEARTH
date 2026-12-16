@@ -28,6 +28,11 @@ DATA_SOURCE_CATEGORIES = (
     "macos",
     "appliance",
 )
+# Result of replaying the hunt's Sigma rule (validation/<ID>.yml) against
+# recorded attack data with scripts/validate_hunts.py. "validated": the rule
+# fired on a recording of the hunted behaviour and stayed silent on benign
+# recordings. "untested": checked, but no public recording of the behaviour.
+VALIDATION_STATUSES = ("validated", "untested")
 
 HUNT_SCHEMA: dict = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -110,6 +115,19 @@ HUNT_SCHEMA: dict = {
                     "query": {"type": "string"},
                 },
             },
+        },
+        "validation": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["status", "date"],
+            "properties": {
+                "status": {"enum": list(VALIDATION_STATUSES)},
+                # Quoted in frontmatter: _coerce_dates only reaches top-level keys.
+                "date": {"type": "string", "format": "date"},
+                "rule": {"type": "string", "pattern": r"^validation/[HBM]\d{3,}\.yml$"},
+            },
+            "if": {"properties": {"status": {"const": "validated"}}},
+            "then": {"required": ["rule"]},
         },
         "notes": {"type": "string"},
     },

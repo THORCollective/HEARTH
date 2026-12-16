@@ -12,6 +12,7 @@ on:
       - "Flames/**.md"
       - "Embers/**.md"
       - "Alchemy/**.md"
+      - "validation/**"
 
 permissions:
   contents: read
@@ -99,3 +100,14 @@ jobs:
         run: python scripts/backfill_data_sources.py --check
       - name: Run parser and schema tests
         run: pytest scripts/tests/ -v
+      # Replays every validation/<ID>.yml rule against its recorded attacks
+      # and checks no hunt claims "validated" without a passing rule. Recordings
+      # are pinned to one splunk/attack_data commit and hash-checked, so the
+      # cache key only needs that commit.
+      - name: Cache attack recordings
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: cache/attack_data
+          key: attack-data-${{ hashFiles('scripts/validate_hunts.py') }}
+      - name: Replay validation rules
+        run: python scripts/validate_hunts.py
