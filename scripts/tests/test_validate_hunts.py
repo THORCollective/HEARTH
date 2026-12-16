@@ -15,6 +15,7 @@ FAKE = {
     "emerging_threats/nemesiis/iis.log": "nemesiis_iis.log",
     "emerging_threats/iis2bleed/iis.log": "iis2bleed_iis.log",
     "attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log": "sysmon_com_hijack.log",
+    "attack_techniques/T1082/atomic_red_team/windows-sysmon.log": "sysmon_t1082_sample.log",
 }
 
 
@@ -110,7 +111,7 @@ def test_sysmon_rule_gets_event_id_from_pipeline(tmp_path):
         "    TargetObject|endswith: '\\InprocServer32\\(Default)'\n  condition: sel",
         "{category: registry_set, product: windows}",
         "[attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log]",
-        "[emerging_threats/iis2bleed/iis.log]",
+        "[attack_techniques/T1082/atomic_red_team/windows-sysmon.log]",
     )
     r = vh.evaluate(rule, fetch=fake_fetch)
     assert (
@@ -285,3 +286,54 @@ def test_validated_claims_need_a_matching_rule_file(tmp_path, monkeypatch):
         "H991: validation.rule must be validation/H991.yml",
         "H992: marked validated but validation/H992.yml is missing",
     ]
+
+
+def test_field_names_differing_only_in_case_share_a_column():
+    # Sysmon logs SourceProcessGuid in some events and SourceProcessGUID in
+    # others; SQLite column names are case-insensitive, so they must merge.
+    rows = [{"EventID": "10", "SourceProcessGuid": "a"},
+            {"EventID": "10", "SourceProcessGUID": "b"}]
+    sql = 'SELECT * FROM logs WHERE SourceProcessGUID IN (\'a\', \'b\')'
+    assert vh.count_hits(sql, rows) == 2
+
+
+def test_sql_errors_are_validation_errors():
+    with pytest.raises(vh.ValidationError):
+        vh.count_hits("SELECT * FROM nowhere WHERE", [{"EventID": "1"}])
+
+
+def test_download_failures_are_validation_errors(monkeypatch):
+    import urllib.error
+
+    def boom(*a, **k):
+        raise urllib.error.URLError("no route")
+
+    monkeypatch.setattr(vh.urllib.request, "urlopen", boom)
+    with pytest.raises(vh.ValidationError, match="download failed"):
+        vh._http_get("https://example.invalid/x", 10)
+
+
+@pytest.mark.parametrize(
+    "control, msg",
+    [
+        # an IIS log can't show a registry rule stays quiet: no such fields
+        ("emerging_threats/iis2bleed/iis.log", "doesn't log a field"),
+        # Sysmon, but only process events: the rule inspects EventID 13
+        ("only_process_events", "no events of the kind"),
+    ],
+)
+def test_silent_on_recording_must_be_able_to_fire(tmp_path, control, msg):
+    proc_only = "\n".join(
+        e for e in vh._EVENT_RE.findall(fake_fetch("attack_techniques/T1082/atomic_red_team/windows-sysmon.log"))
+        if "<EventID>1</EventID>" in e
+    )
+    rule = write_rule(
+        tmp_path, "H177",
+        "  sel:\n    TargetObject|contains: '\\'\n  condition: sel",
+        "{category: registry_set, product: windows}",
+        "[attack_techniques/T1546.015/atomic_red_team/windows-sysmon.log]",
+        f"[{control}]",
+    )
+    fetch = lambda p: proc_only if p == "only_process_events" else fake_fetch(p)  # noqa: E731
+    with pytest.raises(vh.ValidationError, match=msg):
+        vh.evaluate(rule, fetch=fetch)
