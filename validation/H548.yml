@@ -1,0 +1,24 @@
+title: WDigest UseLogonCredential Enabled for Plaintext Credential Caching
+description: Detects the WDigest UseLogonCredential value being set to 1 under the SecurityProviders key.
+  This re-enables plaintext credential caching in LSASS ahead of credential dumping, the first step of
+  the credential-extraction sequence the hunt describes.
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Control\SecurityProviders\WDigest\UseLogonCredential
+    Details: DWORD (0x00000001)
+  condition: selection
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H548.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H548
+  fires_on:
+  - attack_techniques/T1112/atomic_red_team/wdigest_windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log
