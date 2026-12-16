@@ -110,7 +110,8 @@ only paths from the list, copied exactly.
 
 Supported log types (the logsource decides which one a rule targets):
 
-sysmon: logsource product: windows, category: one of
+sysmon: logsource product: windows (or linux, when the recording you pick is
+  Sysmon for Linux, e.g. a path ending sysmon_linux.log), category: one of
   {", ".join(sorted(vh.SYSMON_CATEGORIES))}.
   Fields are Sysmon's: Image, CommandLine, ParentImage, ParentCommandLine,
   OriginalFileName, User, IntegrityLevel, TargetObject, Details, EventType,
@@ -243,6 +244,9 @@ def usable_controls(rule_path: Path, controls: list[str], fetch: vh.Fetch) -> li
 def rule_family(logsource: dict) -> str | None:
     if logsource.get("category") == "webserver":
         return "iis"
+    if logsource.get("product") == "linux":
+        # Sysmon for Linux uses the same event schema and pipeline.
+        return "sysmon" if logsource.get("category") in vh.SYSMON_CATEGORIES else None
     if logsource.get("product") != "windows":
         return None
     if logsource.get("service") == "security":
