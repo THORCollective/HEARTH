@@ -43,9 +43,11 @@ tuned to a log you've already read proves less.
 
 ## Automated attempts
 
-`scripts/auto_validate.py` tries new hunts automatically. The **Auto-validate
-New Hunts** workflow runs it daily on hunts added in the last 14 days that have
-no `validation` status yet, and opens one PR with the results.
+`scripts/auto_validate.py` drafts and replays rules for hunts with no
+`validation` status yet. Rules are drafted in Claude Code sessions: the script
+exports one prompt per hunt, the session writes replies, and the script checks
+and replays them. (The **Auto-validate New Hunts** workflow can do the same
+with an API key, but it is disabled.)
 
 For each hunt:
 
@@ -66,5 +68,10 @@ Before merging, check that each rule tests the hunt's own logic, not just its
 ATT&CK technique. To retry an `untested` hunt, delete its `validation` block.
 
 ```bash
-python scripts/auto_validate.py H548 --report /tmp/report.md  # needs ANTHROPIC_API_KEY
+# next 50 hunts without a status
+python scripts/auto_validate.py --backfill --limit 50 --export-prompts /tmp/prompts.json
+# ...draft {"H001": {"decision", "reason", "sigma", "fires_on"}, ...} into replies.json
+python scripts/auto_validate.py --backfill --limit 50 --replies replies.json --report /tmp/report.md
 ```
+
+Whoever drafts the replies sees only the prompts, never the recordings.
