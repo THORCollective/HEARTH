@@ -26,6 +26,10 @@ python-dotenv>=1.0.0
 python-frontmatter==1.1.0
 jsonschema==4.23.0
 
+# Hunt validation: replay Sigma rules against recorded attacks (scripts/validate_hunts.py)
+pySigma-backend-sqlite==2.3.0
+pysigma-pipeline-sysmon==3.0.0
+
 # Optional: For local GitHub Actions testing
 # act (install via brew or binary, not pip)
 pytest>=9.0.3

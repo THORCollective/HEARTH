@@ -116,6 +116,7 @@ def parse_hunt_file(path, category):
         "status": parsed.get("status", "current"),
         "related_hunt_ids": parsed.get("related_hunt_ids", []),
         "data_source_categories": parsed.get("data_source_categories", []),
+        **({"validation": parsed["validation"]} if parsed.get("validation") else {}),
         "submitter": submitter,
         "why": parsed["why"],
         "references": parsed["references"],

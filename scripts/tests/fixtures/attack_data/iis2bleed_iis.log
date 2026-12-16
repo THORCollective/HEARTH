@@ -1,0 +1,22 @@
+#Software: Microsoft Internet Information Services 10.0
+#Version: 1.0
+#Date: 2026-12-10 16:21:39
+#Fields: date time s-sitename s-computername s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs-version cs(User-Agent) cs(Cookie) cs(Referer) cs-host sc-status sc-substatus sc-win32-status sc-bytes cs-bytes time-taken X-Forwarded-For Content-Type https
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /WEB~1.CON - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 404 0 0 - - 0 - - on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /WEB~1.CON - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 404 0 0 - - 1 - - on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css probe=2645299708 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:21:39 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css r=2977461471 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /WEB~1.CON - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 404 0 0 - - 0 - - on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /WEB~1.CON - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 404 0 0 - - 0 - - on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css probe=785630886 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /Content/Site.css r=1449932539 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/css on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 GET /default.aspx - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 200 0 0 - - 0 - text/html on
+2026-12-10 16:29:25 W3SVC1 iis2bleed 192.0.2.10 POST /default.aspx - 8444 - 198.51.100.10 HTTP/1.1 - - - iis2bleed:8444 500 0 0 - - 10 - text/html on
