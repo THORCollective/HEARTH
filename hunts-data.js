@@ -5321,8 +5321,9 @@ const HUNTS_DATA = [
       "identity"
     ],
     "validation": {
-      "status": "untested",
-      "date": "2026-12-16"
+      "status": "validated",
+      "date": "2026-12-16",
+      "rule": "validation/H050.yml"
     },
     "submitter": {
       "name": "Bruce Breuer",
@@ -8200,8 +8201,9 @@ const HUNTS_DATA = [
       "endpoint"
     ],
     "validation": {
-      "status": "untested",
-      "date": "2026-12-16"
+      "status": "validated",
+      "date": "2026-12-16",
+      "rule": "validation/H124.yml"
     },
     "submitter": {
       "name": "Lauren Proehl",
