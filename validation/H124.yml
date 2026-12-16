@@ -1,0 +1,32 @@
+title: Known-Abused DLL Loaded From User-Writable Path
+description: Detects CRYPTBASE.dll, VERSION.dll, dbghelp.dll or winmm.dll loaded from Downloads, AppData,
+  ProgramData or Temp instead of System32, indicating DLL side-loading.
+logsource:
+  product: windows
+  category: image_load
+detection:
+  dll:
+    ImageLoaded|endswith:
+    - \cryptbase.dll
+    - \version.dll
+    - \dbghelp.dll
+    - \winmm.dll
+  path:
+    ImageLoaded|contains:
+    - \Downloads\
+    - \AppData\
+    - \ProgramData\
+    - \Temp\
+  condition: dll and path
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H124.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H124
+  fires_on:
+  - attack_techniques/T1574.002/hijacklibs/hijacklibs_sysmon.log
+  silent_on:
+  - attack_techniques/T1572/plink/windows-sysmon.log
+  - attack_techniques/T1485/excessive_file_del_in_windefender_dir/sysmon.log

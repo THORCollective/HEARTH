@@ -1,0 +1,28 @@
+title: DCSync Replication Rights Used by Non-Machine Account
+description: Directory service object access (4662) requesting DS-Replication-Get-Changes, -Get-Changes-All
+  or -Get-Changes-In-Filtered-Set by an account that is not a computer account, indicating a DCSync.
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4662
+    Properties|contains:
+    - 1131f6aa-9c07-11d1-f79f-00c04fc2dcd2
+    - 1131f6ad-9c07-11d1-f79f-00c04fc2dcd2
+    - 89e95b76-444d-4c62-991a-0facbeda640c
+  filter_machine:
+    SubjectUserName|endswith: $
+  condition: selection and not filter_machine
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H050.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H050
+  fires_on:
+  - attack_techniques/T1003.006/mimikatz/xml-windows-security.log
+  silent_on:
+  - attack_techniques/T1207/mimikatz/windows-security.log
+  - attack_techniques/T1047/execution_scrcons/windows-security.log

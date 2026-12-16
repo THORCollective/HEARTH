@@ -167,7 +167,46 @@ def _security_kv(text: str) -> Iterable[dict]:
         name = re.search(r"Task Name:\s*(\S+)", rec)
         if name:
             row["TaskName"] = name.group(1)
+        row.update(_kv_object_access(rec))
         yield row
+
+
+# Labels in the KV export's Message text, mapped to the XML <Data> names rules use.
+_KV_SUBJECT_FIELDS = {
+    "Security ID": "SubjectUserSid",
+    "Account Name": "SubjectUserName",
+    "Account Domain": "SubjectDomainName",
+    "Logon ID": "SubjectLogonId",
+}
+_KV_OBJECT_FIELDS = {
+    "Object Server": "ObjectServer",
+    "Object Type": "ObjectType",
+    "Object Name": "ObjectName",
+    "Operation Type": "OperationType",
+    "Access Mask": "AccessMask",
+}
+
+
+def _kv_object_access(rec: str) -> dict:
+    """Subject and object fields of a KV record, under their XML names, so a
+    rule on directory-service access (4662) reads the same fields in both
+    formats. Only labels inside the Subject section count as the subject."""
+    row = {}
+    rec = rec.replace("\r\n", "\n")
+    subject = re.search(r"^Subject ?:\n(.*?)(?:\n\s*\n|\Z)", rec, re.M | re.S)
+    if subject:
+        for label, field in _KV_SUBJECT_FIELDS.items():
+            m = re.search(rf"^\s*{label}:\s*(.*?)\s*$", subject.group(1), re.M)
+            if m:
+                row[field] = m.group(1)
+    for label, field in _KV_OBJECT_FIELDS.items():
+        m = re.search(rf"^\s*{label}:\s*(.*?)\s*$", rec, re.M)
+        if m:
+            row[field] = m.group(1)
+    props = re.search(r"^\s*Properties:\s*(.*?)(?:\n\s*\n|\Z)", rec, re.M | re.S)
+    if props:
+        row["Properties"] = " ".join(props.group(1).split())
+    return row
 
 
 def _iis(text: str) -> Iterable[dict]:
