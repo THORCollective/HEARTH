@@ -55,6 +55,74 @@ def test_parses_sysmon_xml():
     assert reg and reg[0]["TargetObject"].startswith("HKU\\")
 
 
+KV_4662 = """07/21/2022 05:59:00 AM
+LogName=Security
+EventCode=4662
+TaskCategory=Directory Service Access
+Message=An operation was performed on an object.
+
+Subject :
+\tSecurity ID:\t\tS-1-5-21-1-500
+\tAccount Name:\t\tAdministrator
+\tAccount Domain:\t\tATTACKRANGE
+\tLogon ID:\t\t0x1E3D77
+
+Object:
+\tObject Server:\t\tDS
+\tObject Type:\t\t%{bf967a86-0de6-11d0-a285-00aa003049e2}
+\tObject Name:\t\t%{ddc44d0e-0265-4df5-9b05-5b7e1f2629f1}
+\tHandle ID:\t\t0x0
+
+Operation:
+\tOperation Type:\t\tObject Access
+\tAccesses:\t\tWrite Property
+\t\t\t\t
+\tAccess Mask:\t\t0x20
+\tProperties:\t\tWrite Property
+\t\t{e48d0154-bcf8-11d1-8702-00c04fb96050}
+\t\t\t{f3a64788-5306-11d1-a9c5-0000f80367c1}
+\t{bf967a86-0de6-11d0-a285-00aa003049e2}
+
+
+Additional Information:
+\tParameter 1:\t\t-
+07/21/2022 05:59:01 AM
+LogName=Security
+EventCode=4624
+Message=An account was successfully logged on.
+
+Subject:
+\tAccount Name:\t\tDC01$
+
+New Logon:
+\tAccount Name:\t\tbob
+"""
+
+
+def test_parses_security_kv_object_access_under_xml_names():
+    a, b = vh.parse_events(KV_4662)
+    assert a["EventID"] == 4662
+    assert a["SubjectUserName"] == "Administrator"
+    assert a["SubjectDomainName"] == "ATTACKRANGE"
+    assert a["ObjectServer"] == "DS"
+    assert a["AccessMask"] == "0x20"
+    assert a["Properties"] == (
+        "Write Property {e48d0154-bcf8-11d1-8702-00c04fb96050} "
+        "{f3a64788-5306-11d1-a9c5-0000f80367c1} "
+        "{bf967a86-0de6-11d0-a285-00aa003049e2}"
+    )
+    # Only the Subject section's account counts, not the new logon's.
+    assert b["SubjectUserName"] == "DC01$"
+    assert "Properties" not in b
+
+
+def test_parses_security_kv_with_crlf_line_endings():
+    (a, b) = vh.parse_events(KV_4662.replace("\n", "\r\n"))
+    assert a["SubjectUserName"] == "Administrator"
+    assert a["Properties"].endswith("{bf967a86-0de6-11d0-a285-00aa003049e2}")
+    assert b["SubjectUserName"] == "DC01$"
+
+
 def test_unknown_format_is_rejected():
     with pytest.raises(vh.ValidationError, match="unrecognised"):
         vh.parse_events("just some text\n")
