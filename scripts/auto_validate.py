@@ -68,11 +68,17 @@ CONTROLS = {
         "attack_techniques/T1112/atomic_red_team/windows-sysmon.log",
         "attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log",
         "attack_techniques/T1053.005/atomic_red_team/windows-sysmon.log",
+        # The four above log no DLL loads (event 7): these do, for image_load rules.
+        "attack_techniques/T1572/plink/windows-sysmon.log",
+        "attack_techniques/T1485/excessive_file_del_in_windefender_dir/sysmon.log",
     ],
     "security": [
         "attack_techniques/T1098/account_manipulation/xml-windows-security.log",
         "attack_techniques/T1110.003/purplesharp_valid_users_kerberos_xml/windows-security.log",
         "attack_techniques/T1021.002/atomic_red_team/windows-security-xml.log",
+        # The three above log no directory-service access (4662): these do.
+        "attack_techniques/T1207/mimikatz/windows-security.log",
+        "attack_techniques/T1047/execution_scrcons/windows-security.log",
     ],
     "iis": [
         "emerging_threats/iis2bleed/iis.log",
