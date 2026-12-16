@@ -27071,6 +27071,11 @@ const HUNTS_DATA = [
       "windows",
       "application"
     ],
+    "validation": {
+      "status": "validated",
+      "date": "2026-12-15",
+      "rule": "validation/H560.yml"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
