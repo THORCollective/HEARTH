@@ -1,0 +1,26 @@
+title: Unusually Long DNS Query Indicating DNS Tunneling
+description: Detects DNS queries with very long names (70+ characters), typical of data encoded into subdomains
+  for DNS tunneling exfiltration over port 53. SRV and reverse lookups are excluded.
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  selection:
+    QueryName: ??????????????????????????????????????????????????????????????????????*
+  filter_srv:
+    QueryName|startswith: _
+  filter_reverse:
+    QueryName|endswith: .arpa
+  condition: selection and not filter_srv and not filter_reverse
+level: medium
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H012.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H012
+  fires_on:
+  - attack_techniques/T1048.003/long_dns_queries/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
