@@ -28,8 +28,6 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
-  # "Rebuild derived hunt data" dispatches workflows, which needs actions:write.
-  actions: write
 
 jobs:
   assign:
@@ -94,31 +92,6 @@ jobs:
           done
           echo "::error::Failed to push assigned hunt IDs after 3 attempts"
           exit 1
-
-      # A push made with GITHUB_TOKEN does not trigger other workflows, so the
-      # rebuilds must be asked for explicitly or an assigned hunt silently never
-      # reaches hunts-data.json or database/hunts.db. Dispatch is preferred over
-      # pushing with a PAT: a PAT expiring would fail the same silent way, and
-      # this keeps the causal edge explicit and the blast radius small.
-      - name: Rebuild derived hunt data
-        if: always() && steps.assign.outputs.pushed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          failed=0
-          for wf in update-hunts.yml update-hunt-database.yml; do
-            for attempt in 1 2 3; do
-              if gh workflow run "$wf" --ref main; then
-                break
-              fi
-              if [ "$attempt" = "3" ]; then
-                echo "::error::Could not dispatch $wf; derived hunt data is stale"
-                failed=1
-              fi
-              sleep 5
-            done
-          done
-          exit $failed
 
       - name: Tell contributors their hunt ID
         if: always() && steps.assign.outputs.pushed == 'true'
