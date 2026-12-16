@@ -1,0 +1,28 @@
+title: BITSAdmin Job Used To Download Or Execute Payload
+description: Detects bitsadmin.exe creating transfer jobs, adding remote files, or setting a notify command
+  line to execute a payload when the job completes.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \bitsadmin.exe
+  - OriginalFileName: bitsadmin.exe
+  selection_cmd:
+    CommandLine|contains:
+    - /transfer
+    - /addfile
+    - /SetNotifyCmdLine
+  condition: selection_img and selection_cmd
+level: medium
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H004.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H004
+  fires_on:
+  - attack_techniques/T1197/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
