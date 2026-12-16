@@ -1,0 +1,29 @@
+title: DNS Query To Legitimate Tunneling Service Domain
+description: Detects a host resolving domains of legitimate tunneling services (ngrok, Cloudflare quick
+  tunnels, Microsoft Dev Tunnels) that malware can abuse to reach C2 through firewalls.
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  selection:
+    QueryName|endswith:
+    - .trycloudflare.com
+    - .devtunnels.ms
+    - .ngrok.io
+    - .ngrok.app
+    - .ngrok-free.app
+    - .ngrok-agent.com
+    - .ngrok.com
+  condition: selection
+level: medium
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H062.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H062
+  fires_on:
+  - attack_techniques/T1572/ngrok/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

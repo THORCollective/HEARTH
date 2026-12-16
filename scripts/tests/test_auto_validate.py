@@ -181,7 +181,7 @@ def test_build_rule_writes_its_own_hearth_block():
         (reply(fires_on=[COM] * 4), "bad fires_on"),
         (reply(sigma="title: [unclosed"), "not YAML"),
         (reply(sigma="title: x\n"), "no logsource"),
-        (reply(sigma=GOOD_SIGMA.replace("windows", "linux")), "unsupported logsource"),
+        (reply(sigma=GOOD_SIGMA.replace("windows", "macos")), "unsupported logsource"),
         (reply(sigma=GOOD_SIGMA + "#" * av.MAX_RULE_CHARS), "too long"),
         (reply(sigma=""), "no rule"),
     ],
@@ -537,3 +537,8 @@ def test_replies_missing_a_hunt_is_an_error_not_a_write(repo):
 def test_export_and_replies_are_exclusive(repo):
     with pytest.raises(SystemExit):
         av.main(["H990", "--export-prompts", "a", "--replies", "b"])
+
+
+def test_linux_sysmon_logsource_is_accepted():
+    assert av.rule_family({"product": "linux", "category": "process_creation"}) == "sysmon"
+    assert av.rule_family({"product": "linux", "service": "auditd"}) is None
