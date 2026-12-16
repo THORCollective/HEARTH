@@ -1,0 +1,31 @@
+title: NemesIIS - VB directive breakout plus dot traversal in an IIS page path
+id: 3f0c5a52-6c1e-4f43-9b8e-5600000000a0
+status: experimental
+description: >
+  H560. The page path closes a VB directive (#If / End Sub / #Const) and
+  walks up with dot segments. Matches the decoded path and does not filter on
+  status code: successful exploitation returns 500.
+references:
+  - https://github.com/THORCollective/HEARTH/blob/main/Flames/H560.md
+author: HEARTH
+date: 2026-12-16
+logsource:
+  category: webserver
+  product: windows
+detection:
+  directive:
+    cs-uri-stem-decoded|contains: ['#If', '#End If', 'End Sub', '#Const']
+  traversal:
+    cs-uri-stem-decoded|contains: ['/../', '/.../', '\..\']
+  condition: directive and traversal
+falsepositives:
+  - Scanners replaying public NemesIIS payloads
+level: high
+hearth:
+  hunt: H560
+  fires_on:
+    - emerging_threats/nemesiis/iis.log
+  silent_on:
+    - emerging_threats/iis2bleed/iis.log
+    - suspicious_behaviour/exchange_2016_iis/exchange_2016_iis.log
+    - attack_techniques/T1505.003/wsus-iis.log
