@@ -1,0 +1,40 @@
+title: ClickFix-style PowerShell download-and-execute launched from the user shell
+description: powershell/pwsh (or cmd wrapping it) spawned directly by explorer.exe, as from a pasted Run-dialog
+  command, with an Invoke-Expression plus web-download cradle (iex with irm/iwr/wget/curl).
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_parent:
+    ParentImage|endswith: \explorer.exe
+  sel_image:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+  sel_exec:
+    CommandLine|contains:
+    - iex
+    - Invoke-Expression
+  sel_download:
+    CommandLine|contains:
+    - irm
+    - iwr
+    - Invoke-RestMethod
+    - Invoke-WebRequest
+    - wget
+    - curl
+    - DownloadString
+  condition: sel_parent and sel_image and sel_exec and sel_download
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H221.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H221
+  fires_on:
+  - attack_techniques/T1059.001/atomic_red_team/captcha_windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log

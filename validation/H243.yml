@@ -1,0 +1,30 @@
+title: UAC bypass hijack of per-user shell open command handler (ms-settings, mscfile, Folder, exefile
+  IsolatedCommand)
+description: Value written under the user-hive shell\open\command handler that auto-elevating binaries
+  (fodhelper, computerdefaults, eventvwr, sdclt, wsreset) resolve before HKCR, the registry half of the
+  HKCU shell-open-command UAC bypass.
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_hive:
+    TargetObject|startswith: HKU\
+  selection_key:
+    TargetObject|contains:
+    - \ms-settings\shell\open\command\
+    - \mscfile\shell\open\command\
+    - \Folder\shell\open\command\
+    - \exefile\shell\runas\command\IsolatedCommand
+  condition: selection_hive and selection_key
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H243.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H243
+  fires_on:
+  - attack_techniques/T1548.002/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log
