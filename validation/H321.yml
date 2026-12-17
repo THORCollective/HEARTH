@@ -1,0 +1,43 @@
+title: Auto-elevating Windows binary as parent of a shell or service-control binary
+description: Process creation where the recorded parent is an auto-elevating UAC binary (ComputerDefaults,
+  fodhelper, sdclt, eventvwr, slui, wsreset) and the child is sc.exe, a shell, a script host or another
+  LOLBin. These parents do not legitimately spawn such children; the lineage indicates a UAC bypass, including
+  PPID spoofing off a cloned elevated handle. eventvwr.exe -> mmc.exe is not matched because mmc.exe is
+  not in the child list.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \ComputerDefaults.exe
+    - \fodhelper.exe
+    - \sdclt.exe
+    - \eventvwr.exe
+    - \slui.exe
+    - \wsreset.exe
+  selection_child:
+    Image|endswith:
+    - \sc.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \reg.exe
+    - \rundll32.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \schtasks.exe
+  condition: selection_parent and selection_child
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H321.md
+author: HEARTH auto-validation
+date: '2026-12-17'
+hearth:
+  hunt: H321
+  fires_on:
+  - attack_techniques/T1548.002/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
