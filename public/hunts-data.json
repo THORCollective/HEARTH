@@ -18441,6 +18441,10 @@
       "windows",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "V3nom tech",
       "link": "https://github.com/v3nomtech"
@@ -18489,6 +18493,10 @@
       "endpoint",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18535,6 +18543,10 @@
     "data_source_categories": [
       "endpoint"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18583,6 +18595,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18628,6 +18644,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18671,6 +18691,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18715,6 +18739,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18758,6 +18786,10 @@
       "web_proxy",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18800,6 +18832,10 @@
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18847,6 +18883,10 @@
       "web_proxy",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18891,6 +18931,11 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "validated",
+      "date": "2026-12-17",
+      "rule": "validation/H361.yml"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18935,6 +18980,10 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -18975,6 +19024,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19020,6 +19073,10 @@
       "windows",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19065,6 +19122,10 @@
       "windows",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19110,6 +19171,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19155,6 +19220,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19191,6 +19260,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19233,6 +19306,10 @@
       "identity",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19282,6 +19359,10 @@
       "web_proxy",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19335,6 +19416,10 @@
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19384,6 +19469,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19436,6 +19525,10 @@
       "identity",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19481,6 +19574,10 @@
       "windows",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19524,6 +19621,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19566,6 +19667,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19609,6 +19714,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19653,6 +19762,10 @@
       "windows",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19696,6 +19809,10 @@
       "endpoint",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19739,6 +19856,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19787,6 +19908,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19832,6 +19957,10 @@
       "windows",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19877,6 +20006,10 @@
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19918,6 +20051,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -19965,6 +20102,10 @@
       "network",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20009,6 +20150,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20053,6 +20198,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20097,6 +20246,10 @@
       "endpoint",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20141,6 +20294,10 @@
       "web_proxy",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20185,6 +20342,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20229,6 +20390,10 @@
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20274,6 +20439,10 @@
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20320,6 +20489,10 @@
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20367,6 +20540,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20421,6 +20598,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20474,6 +20655,10 @@
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20525,6 +20710,10 @@
       "network",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20578,6 +20767,10 @@
       "network",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20620,6 +20813,10 @@
       "endpoint",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20664,6 +20861,10 @@
       "endpoint",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
