@@ -1,0 +1,56 @@
+title: PaperCut Application Server spawning shells or discovery utilities
+description: Child process of the PaperCut Application Server (pc-app.exe, or a java/javaw process whose
+  command line references PaperCut) that is a shell, LOLBin or discovery utility, indicating exploitation
+  of the PaperCut web interface leading to code execution as SYSTEM.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent_pcapp:
+    ParentImage|endswith: \pc-app.exe
+  selection_parent_java:
+    ParentImage|endswith:
+    - \java.exe
+    - \javaw.exe
+    ParentCommandLine|contains:
+    - PaperCut
+    - pc-app
+  selection_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \certutil.exe
+    - \curl.exe
+    - \bitsadmin.exe
+    - \whoami.exe
+    - \net.exe
+    - \net1.exe
+    - \ipconfig.exe
+    - \systeminfo.exe
+    - \tasklist.exe
+    - \nltest.exe
+    - \hostname.exe
+    - \arp.exe
+    - \reg.exe
+    - \sc.exe
+    - \schtasks.exe
+    - \wmic.exe
+  condition: (selection_parent_pcapp or selection_parent_java) and selection_child
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H278.md
+author: HEARTH auto-validation
+date: '2026-12-17'
+hearth:
+  hunt: H278
+  fires_on:
+  - attack_techniques/T1190/papercut/papercutng-app-spawn_windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
