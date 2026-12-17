@@ -1,0 +1,61 @@
+title: Recovery inhibition via LOLBin destructive arguments (shadow copies, boot recovery, backup catalog)
+description: vssadmin, wmic, PowerShell WMI, bcdedit or wbadmin run with the destructive recovery-inhibition
+  arguments the hunt lists (delete/resize shadows, Win32_Shadowcopy removal, recoveryenabled no, ignoreallfailures,
+  delete catalog/systemstatebackup).
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel_vssadmin_img:
+  - Image|endswith: \vssadmin.exe
+  - OriginalFileName: VSSADMIN.EXE
+  sel_vssadmin_delete:
+    CommandLine|contains|all:
+    - delete
+    - shadows
+  sel_vssadmin_resize:
+    CommandLine|contains|all:
+    - resize
+    - shadowstorage
+  sel_wmic_img:
+  - Image|endswith: \wmic.exe
+  - OriginalFileName: wmic.exe
+  sel_wmic_cmd:
+    CommandLine|contains|all:
+    - shadowcopy
+    - delete
+  sel_ps_wmi:
+    CommandLine|contains: Win32_Shadowcopy
+  sel_ps_wmi_del:
+    CommandLine|contains:
+    - Remove-WmiObject
+    - .Delete()
+  sel_bcdedit_img:
+  - Image|endswith: \bcdedit.exe
+  - OriginalFileName: bcdedit.exe
+  sel_bcdedit_cmd:
+    CommandLine|contains:
+    - recoveryenabled no
+    - ignoreallfailures
+  sel_wbadmin_img:
+  - Image|endswith: \wbadmin.exe
+  - OriginalFileName: WBADMIN.EXE
+  sel_wbadmin_cmd:
+    CommandLine|contains:
+    - delete catalog
+    - delete systemstatebackup
+  condition: (sel_vssadmin_img and (sel_vssadmin_delete or sel_vssadmin_resize)) or (sel_wmic_img and
+    sel_wmic_cmd) or (sel_ps_wmi and sel_ps_wmi_del) or (sel_bcdedit_img and sel_bcdedit_cmd) or (sel_wbadmin_img
+    and sel_wbadmin_cmd)
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H215.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H215
+  fires_on:
+  - attack_techniques/T1490/shadowcopy_del/wmicshadowcopydelete_sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
