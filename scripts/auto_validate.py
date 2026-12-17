@@ -80,6 +80,14 @@ CONTROLS = {
         "attack_techniques/T1207/mimikatz/windows-security.log",
         "attack_techniques/T1047/execution_scrcons/windows-security.log",
     ],
+    # Linux rules need Linux controls: a Windows recording can never match them.
+    # Ordered by how many process events each logs.
+    "linux": [
+        "attack_techniques/T1059.004/linux_discovery_tools/sysmon_linux.log",
+        "attack_techniques/T1489/linux_service_stop_disable/sysmon_linux.log",
+        "attack_techniques/T1016/atomic_red_team/linux_net_discovery/sysmon_linux.log",
+        "attack_techniques/T1548.001/chmod_uid/sysmon_linux.log",
+    ],
     "iis": [
         "emerging_threats/iis2bleed/iis.log",
         "suspicious_behaviour/exchange_2016_iis/exchange_2016_iis.log",
@@ -314,7 +322,10 @@ def build_rule(reply: dict, hunt: dict, candidates: dict[str, list[str]]) -> str
         raise vh.ValidationError(
             f"fires_on names recordings not offered for {fam}: {stray}"
         )
-    silent_on = controls_for(fam, hunt.get("techniques") or [], fires_on)
+    linux = doc["logsource"].get("product") == "linux"
+    silent_on = controls_for(
+        "linux" if linux else fam, hunt.get("techniques") or [], fires_on
+    )
     if not silent_on:
         raise vh.ValidationError(f"no unrelated {fam} control recording left")
     for key in ("id", "author", "date", "hearth"):

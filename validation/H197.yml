@@ -1,0 +1,27 @@
+title: Print Processor Driver Value Registered
+description: New or modified Driver value under Control\Print\Environments\*\Print Processors\* so spoolsv.exe
+  loads an attacker DLL as SYSTEM. The built-in winprint.dll is excluded.
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains|all:
+    - \Control\Print\Environments\
+    - \Print Processors\
+    TargetObject|endswith: \Driver
+  filter_builtin:
+    Details|endswith: winprint.dll
+  condition: selection and not filter_builtin
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H197.md
+author: HEARTH auto-validation
+date: '2026-12-16'
+hearth:
+  hunt: H197
+  fires_on:
+  - attack_techniques/T1547.012/print_reg/sysmon_print.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1053.005/atomic_red_team/windows-sysmon.log
