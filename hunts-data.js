@@ -20910,6 +20910,10 @@ const HUNTS_DATA = [
       "endpoint",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -20954,6 +20958,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21001,6 +21009,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21049,6 +21061,10 @@ const HUNTS_DATA = [
       "network",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21097,6 +21113,10 @@ const HUNTS_DATA = [
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21145,6 +21165,10 @@ const HUNTS_DATA = [
       "identity",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21192,6 +21216,10 @@ const HUNTS_DATA = [
       "network",
       "cloud"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21241,6 +21269,10 @@ const HUNTS_DATA = [
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21289,6 +21321,10 @@ const HUNTS_DATA = [
       "network",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21339,6 +21375,10 @@ const HUNTS_DATA = [
       "identity",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -21379,6 +21419,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21417,6 +21461,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "endpoint"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21455,6 +21503,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "endpoint"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21495,6 +21547,10 @@ const HUNTS_DATA = [
       "windows",
       "network"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21534,6 +21590,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21571,6 +21631,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21609,6 +21673,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21648,6 +21716,10 @@ const HUNTS_DATA = [
       "network",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21687,6 +21759,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21729,6 +21805,10 @@ const HUNTS_DATA = [
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21768,6 +21848,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "endpoint"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21809,6 +21893,10 @@ const HUNTS_DATA = [
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21848,6 +21936,10 @@ const HUNTS_DATA = [
       "web_proxy",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21890,6 +21982,10 @@ const HUNTS_DATA = [
       "web_proxy",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -21962,6 +22058,10 @@ const HUNTS_DATA = [
       "web_proxy",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22013,6 +22113,10 @@ const HUNTS_DATA = [
       "identity",
       "email"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22064,6 +22168,10 @@ const HUNTS_DATA = [
       "endpoint",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22118,6 +22226,11 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "validated",
+      "date": "2026-12-17",
+      "rule": "validation/H430.yml"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22167,6 +22280,10 @@ const HUNTS_DATA = [
       "windows",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22222,6 +22339,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22277,6 +22398,10 @@ const HUNTS_DATA = [
       "network",
       "appliance"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22327,6 +22452,10 @@ const HUNTS_DATA = [
       "email",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22378,6 +22507,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22427,6 +22560,10 @@ const HUNTS_DATA = [
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22482,6 +22619,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22536,6 +22677,10 @@ const HUNTS_DATA = [
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22592,6 +22737,10 @@ const HUNTS_DATA = [
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22648,6 +22797,10 @@ const HUNTS_DATA = [
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22711,6 +22864,10 @@ const HUNTS_DATA = [
       "application",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22767,6 +22924,10 @@ const HUNTS_DATA = [
       "cloud",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22837,6 +22998,10 @@ const HUNTS_DATA = [
       "network",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22905,6 +23070,10 @@ const HUNTS_DATA = [
       "identity",
       "macos"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Joshua Strickland",
       "link": "https://novasky.io"
@@ -22948,6 +23117,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -22993,6 +23166,10 @@ const HUNTS_DATA = [
     "data_source_categories": [
       "cloud"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23039,6 +23216,10 @@ const HUNTS_DATA = [
       "cloud",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23084,6 +23265,10 @@ const HUNTS_DATA = [
       "cloud",
       "identity"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23129,6 +23314,10 @@ const HUNTS_DATA = [
       "web_proxy",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23183,6 +23372,10 @@ const HUNTS_DATA = [
       "network",
       "application"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23233,6 +23426,10 @@ const HUNTS_DATA = [
       "endpoint",
       "windows"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
@@ -23285,6 +23482,10 @@ const HUNTS_DATA = [
       "network",
       "web_proxy"
     ],
+    "validation": {
+      "status": "untested",
+      "date": "2026-12-17"
+    },
     "submitter": {
       "name": "Lauren Proehl",
       "link": "https://x.com/jotunvillur"
