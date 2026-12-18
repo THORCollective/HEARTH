@@ -1,0 +1,36 @@
+title: Batch File Written To Startup Folder By Code Editor, JavaScript Runtime Or Shell
+description: Fallback user-level persistence from H430 - a .cmd or .bat file dropped into a Startup folder
+  by a code editor, node/bun or a shell, rather than by an installer.
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_path:
+    TargetFilename|contains: \Start Menu\Programs\Startup\
+  selection_ext:
+    TargetFilename|endswith:
+    - .cmd
+    - .bat
+  selection_writer:
+    Image|endswith:
+    - \cursor.exe
+    - \code.exe
+    - \windsurf.exe
+    - \node.exe
+    - \bun.exe
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: all of selection_*
+level: high
+references:
+- https://github.com/THORCollective/HEARTH/blob/main/Flames/H430.md
+author: HEARTH auto-validation
+date: '2026-12-17'
+hearth:
+  hunt: H430
+  fires_on:
+  - attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log
+  silent_on:
+  - attack_techniques/T1082/atomic_red_team/windows-sysmon.log
+  - attack_techniques/T1112/atomic_red_team/windows-sysmon.log
