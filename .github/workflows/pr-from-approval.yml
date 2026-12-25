@@ -133,10 +133,11 @@ jobs:
 
       - name: "Comment on issue with PR link"
         if: steps.create_pr.outputs.pull-request-number
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          token: ${{ secrets.HEARTH_TOKEN }}
-          issue-number: ${{ github.event.issue.number }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: |
             🚀 Your submission has been approved and a pull request has been created. Thank you!
             🔗 **View PR**: #${{ steps.create_pr.outputs.pull-request-number }}
+        run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -

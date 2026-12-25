@@ -63,14 +63,15 @@ jobs:
           git push --set-upstream origin draft/issue-${{ github.event.issue.number }}
 
       - name: "Comment on issue with draft link"
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          token: ${{ secrets.HEARTH_TOKEN }}
-          issue-number: ${{ github.event.issue.number }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: |
             ✅ A new hunt has been drafted from your submission. Thank you for contributing!
             
             Please review the formatted file here:
             [**View Hunt Draft**](https://github.com/${{ github.repository }}/blob/draft/issue-${{ github.event.issue.number }}/${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }})
             
             If it looks good, add the `approved` label. 
+        run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -
