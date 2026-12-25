@@ -23,11 +23,12 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
+from scripts.claude_text import create_text
 from scripts.hunt_parser import parse_hunt_file
 
 load_dotenv()
 
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-6")
 HUNT_DIRECTORIES = ("Flames", "Embers", "Alchemy")
 TOP_N = 3
 
@@ -244,14 +245,8 @@ def rank_with_claude(new_hunt: dict, existing: list[dict]) -> list[dict]:
     client = anthropic.Anthropic(api_key=api_key)
     prompt = _build_prompt(new_hunt, existing)
 
-    response = client.messages.create(
-        model=CLAUDE_MODEL,
-        max_tokens=2048,
-        thinking={"type": "disabled"},
-        messages=[{"role": "user", "content": prompt}],
-    )
-    raw = response.content[0].text if response.content else ""
-    return _parse_response(raw)
+    # Ranking is a simple task that runs on every submission, so keep it cheap.
+    return _parse_response(create_text(client, CLAUDE_MODEL, prompt, effort="low"))
 
 
 def _emoji_for_score(score: int) -> str:

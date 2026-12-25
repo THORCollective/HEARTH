@@ -7,6 +7,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
+from scripts.claude_text import create_text
 from scripts.drafts import draft_from_legacy_markdown
 
 from dotenv import load_dotenv
@@ -25,7 +26,7 @@ load_dotenv()
 AI_PROVIDER = os.getenv("AI_PROVIDER", "claude").lower()
 
 # Claude model configuration - use environment variable or default to latest
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-6")
 
 if AI_PROVIDER == "claude":
     if not CLAUDE_AVAILABLE:
@@ -148,14 +149,9 @@ def generate_hunt_file(details):
     )
 
     if AI_PROVIDER == "claude":
-        response = anthropic_client.messages.create(
-            model=CLAUDE_MODEL,
-            max_tokens=4096,
-            thinking={"type": "disabled"},
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": prompt}],
+        return create_text(
+            anthropic_client, CLAUDE_MODEL, prompt, system=SYSTEM_PROMPT
         )
-        return response.content[0].text.strip()
 
     response = client.chat.completions.create(
         model="gpt-4",

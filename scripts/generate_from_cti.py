@@ -9,6 +9,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
+from scripts.claude_text import create_text
 from scripts.drafts import draft_from_legacy_markdown
 
 from dotenv import load_dotenv
@@ -45,7 +46,7 @@ load_dotenv()
 AI_PROVIDER = os.getenv("AI_PROVIDER", "claude").lower()
 
 # Claude model configuration - use environment variable or default to latest
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5")
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-6")
 
 if AI_PROVIDER == "claude":
     if not CLAUDE_AVAILABLE:
@@ -100,8 +101,10 @@ def _call_with_retries(
             time.sleep(delay)
 
 
-def _anthropic_create_with_retries(**kwargs):
-    return _call_with_retries(lambda: anthropic_client.messages.create(**kwargs))
+def _claude_text_with_retries(prompt):
+    return _call_with_retries(
+        lambda: create_text(anthropic_client, CLAUDE_MODEL, prompt)
+    )
 
 
 def _openai_create_with_retries(**kwargs):
@@ -315,13 +318,7 @@ def summarize_cti_with_map_reduce(text, model="gpt-4", max_tokens=128000):
                     "Your output will be combined with others, so be concise and clear.\n\n"
                     f"--- CHUNK {i + 1}/{len(chunks)} ---\n\n{chunk}\n\nAssistant:"
                 )
-                response = _anthropic_create_with_retries(
-                    model=CLAUDE_MODEL,
-                    max_tokens=2048,
-                    thinking={"type": "disabled"},
-                    messages=[{"role": "user", "content": prompt}],
-                )
-                summary = response.content[0].text.strip()
+                summary = _claude_text_with_retries(prompt)
             else:
                 response = _openai_create_with_retries(
                     model=model,
@@ -357,13 +354,7 @@ def summarize_cti_with_map_reduce(text, model="gpt-4", max_tokens=128000):
                 "The final output should be a comprehensive summary that can be used to generate a threat hunt.\n\n"
                 f"--- COMBINED SUMMARIES ---\n\n{combined_summary}\n\nAssistant:"
             )
-            final_response = _anthropic_create_with_retries(
-                model=CLAUDE_MODEL,
-                max_tokens=4096,
-                thinking={"type": "disabled"},
-                messages=[{"role": "user", "content": prompt}],
-            )
-            return final_response.content[0].text.strip()
+            return _claude_text_with_retries(prompt)
         else:
             final_response = _openai_create_with_retries(
                 model=model,
@@ -473,13 +464,7 @@ def generate_hunt_content(
         )
         if AI_PROVIDER == "claude":
             full_prompt = f"\n\nHuman: {SYSTEM_PROMPT}\n\n{prompt}\n\nAssistant:"
-            response = _anthropic_create_with_retries(
-                model=CLAUDE_MODEL,
-                max_tokens=4096,
-                thinking={"type": "disabled"},
-                messages=[{"role": "user", "content": full_prompt}],
-            )
-            return response.content[0].text.strip()
+            return _claude_text_with_retries(full_prompt)
         else:
             response = _openai_create_with_retries(
                 model="gpt-4",
