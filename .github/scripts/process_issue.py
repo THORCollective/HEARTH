@@ -1,5 +1,7 @@
 import os
 import re
+import time
+
 import requests
 from bs4 import BeautifulSoup
 import pypdf
@@ -18,6 +20,25 @@ from scripts.cti_extract import extract_readable_text
 from scripts.url_safety import UnsafeURLError, check_public_url
 
 MAX_REDIRECTS = 5
+MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024  # after decompression
+MAX_DOWNLOAD_SECONDS = 60
+
+
+def _read_limited(response):
+    """Load a streamed response's body, giving up if it is too big or too slow."""
+    deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
+    body = bytearray()
+    with response:
+        for chunk in response.iter_content(64 * 1024):
+            body += chunk
+            if len(body) > MAX_DOWNLOAD_BYTES:
+                raise requests.exceptions.RequestException(
+                    f"the page is larger than {MAX_DOWNLOAD_BYTES // 1024 // 1024} MB"
+                )
+            if time.monotonic() > deadline:
+                raise requests.exceptions.Timeout("the download took too long")
+    response._content = bytes(body)  # what .content and .text read from
+    return response
 
 
 def safe_get(url, **kwargs):
@@ -25,20 +46,21 @@ def safe_get(url, **kwargs):
 
     Submitted links come from untrusted issues and the response is echoed back
     to the public issue, so a redirect to an internal address must not be
-    followed blindly. See scripts/url_safety.py.
+    followed blindly. See scripts/url_safety.py. Size and time are capped too.
     """
     kwargs.pop('allow_redirects', None)
+    kwargs['stream'] = True
     for _ in range(MAX_REDIRECTS + 1):
         check_public_url(url)
         response = requests.get(url, allow_redirects=False, **kwargs)
         if response.is_redirect or response.is_permanent_redirect:
             location = response.headers.get('location')
             if not location:
-                return response
+                return _read_limited(response)
             url = requests.compat.urljoin(response.url, location)
             response.close()
             continue
-        return response
+        return _read_limited(response)
     raise requests.exceptions.TooManyRedirects(f"Exceeded {MAX_REDIRECTS} redirects")
 
 def get_user_agent():
@@ -190,7 +212,7 @@ def get_cti_content(url):
         }
         # Explicitly allow automatic decompression
         # Note: requires 'brotli' and 'zstandard' packages for br/zstd compression
-        response = safe_get(url, timeout=15, headers=headers, stream=False)
+        response = safe_get(url, timeout=15, headers=headers)
         response.raise_for_status()
 
         # Debug: Check if content is compressed/binary

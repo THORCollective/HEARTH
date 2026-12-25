@@ -83,6 +83,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      actions: write # to start another sweep
     steps:
       # Pushes to main need the hearth bot app: the "Require approval" ruleset
       # lets it bypass, but not GITHUB_TOKEN. Its pushes also trigger workflows.
@@ -122,6 +123,7 @@ jobs:
       - name: Commit and push
         id: push
         env:
+          GH_TOKEN: ${{ github.token }}
           SWEPT_FROM: ${{ needs.assign.outputs.swept_from }}
         run: |
           git config --global user.name 'hearthbot'
@@ -129,12 +131,13 @@ jobs:
 
           # The IDs were chosen from the hunts in the swept commit. If main moved
           # without touching hunts or drafts, they are still right. Otherwise an ID
-          # may now be taken, so leave the drafts for the next sweep.
+          # may now be taken, so start a new sweep instead.
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard FETCH_HEAD
             if ! git diff --quiet "$SWEPT_FROM" HEAD -- Incoming Flames Embers Alchemy; then
-              echo "::warning::Hunts or drafts changed since this sweep; the next one (hourly) assigns these IDs."
+              echo "::notice::Hunts or drafts changed since this sweep; starting another."
+              gh workflow run assign-hunt-ids.yml --ref main
               exit 0
             fi
             git apply --index "$RUNNER_TEMP/in/assign.patch"

@@ -67,7 +67,8 @@ Have a great threat intel report? Paste the URL and let our AI pipeline do the w
 
 1. **[Open a CTI Submission &rarr;](https://github.com/THORCollective/HEARTH/issues/new?assignees=&labels=intel-submission%2C+needs-triage&template=cti_submission.yml&title=%5BCTI%5D+Brief+Description+of+Threat+Intel)**
 2. Paste the URL and your name for attribution.
-3. Our bot reads the report, drafts a hunt, checks for duplicates, and opens a PR for review.
+3. A maintainer starts the draft. Our bot then reads the report, drafts a hunt, and checks for duplicates.
+4. Once a maintainer approves the draft, it becomes a PR.
 
 ### Manual Hunt Submission
 
