@@ -132,7 +132,7 @@ def process_issue(monkeypatch):
     spec = importlib.util.spec_from_file_location("process_issue", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    monkeypatch.setattr(module, "check_public_url", lambda url: None)
+    monkeypatch.setattr("scripts.url_safety.is_public_ip", lambda ip: True)
     return module
 
 

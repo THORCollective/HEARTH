@@ -17,16 +17,18 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from scripts.cti_extract import extract_readable_text
+from scripts.public_transport import PublicProxy, PublicSession
 from scripts.url_safety import UnsafeURLError, check_public_url
 
 MAX_REDIRECTS = 5
 MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024  # after decompression
-MAX_DOWNLOAD_SECONDS = 60
+MAX_DOWNLOAD_SECONDS = 60  # for one link, redirects included
+MAX_BROWSER_SECONDS = 300  # for all attempts at one link
+MAX_BROWSER_BYTES = 100 * 1024 * 1024
 
 
 def _read_limited(response):
-    """Load a streamed response's body, giving up if it is too big or too slow."""
-    deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
+    """Load a streamed response's body, giving up if it is too big."""
     body = bytearray()
     with response:
         for chunk in response.iter_content(64 * 1024):
@@ -35,10 +37,20 @@ def _read_limited(response):
                 raise requests.exceptions.RequestException(
                     f"the page is larger than {MAX_DOWNLOAD_BYTES // 1024 // 1024} MB"
                 )
-            if time.monotonic() > deadline:
-                raise requests.exceptions.Timeout("the download took too long")
     response._content = bytes(body)  # what .content and .text read from
     return response
+
+
+def _follow(session, url, **kwargs):
+    for _ in range(MAX_REDIRECTS + 1):
+        check_public_url(url)
+        response = session.get(url, allow_redirects=False, stream=True, **kwargs)
+        location = response.headers.get('location')
+        if not (response.is_redirect and location):
+            return _read_limited(response)
+        url = requests.compat.urljoin(response.url, location)
+        response.close()
+    raise requests.exceptions.TooManyRedirects(f"Exceeded {MAX_REDIRECTS} redirects")
 
 
 def safe_get(url, **kwargs):
@@ -46,22 +58,19 @@ def safe_get(url, **kwargs):
 
     Submitted links come from untrusted issues and the response is echoed back
     to the public issue, so a redirect to an internal address must not be
-    followed blindly. See scripts/url_safety.py. Size and time are capped too.
+    followed blindly. See scripts/url_safety.py. Size and total time are capped
+    too.
     """
-    kwargs.pop('allow_redirects', None)
-    kwargs['stream'] = True
-    for _ in range(MAX_REDIRECTS + 1):
-        check_public_url(url)
-        response = requests.get(url, allow_redirects=False, **kwargs)
-        if response.is_redirect or response.is_permanent_redirect:
-            location = response.headers.get('location')
-            if not location:
-                return _read_limited(response)
-            url = requests.compat.urljoin(response.url, location)
-            response.close()
-            continue
-        return _read_limited(response)
-    raise requests.exceptions.TooManyRedirects(f"Exceeded {MAX_REDIRECTS} redirects")
+    with PublicSession(MAX_DOWNLOAD_SECONDS) as session:
+        try:
+            response = _follow(session, url, **kwargs)
+        except requests.exceptions.RequestException:
+            if not session.expired:
+                raise
+        if session.expired:
+            raise requests.exceptions.Timeout("the download took too long")
+        return response
+
 
 def get_user_agent():
     """
@@ -340,26 +349,6 @@ def try_js_rendering(url):
         print(f"⚠️  JS rendering failed: {e}")
         return None
 
-def _route_public_only(route):
-    """Playwright route handler: only let the browser talk to public hosts.
-
-    Playwright follows redirects internally without calling the route handler
-    again, so the request is fetched here with redirects disabled and the
-    Location target is vetted before the 3xx is handed to the browser (whose
-    follow-up request comes back through this handler).
-    """
-    try:
-        check_public_url(route.request.url)
-        response = route.fetch(max_redirects=0)
-        location = response.headers.get('location')
-        if 300 <= response.status < 400 and location:
-            check_public_url(requests.compat.urljoin(route.request.url, location))
-    except Exception:  # UnsafeURLError, or the fetch itself failed
-        route.abort()
-        return
-    route.fulfill(response=response)
-
-
 def fetch_with_browser(url, attempts=3, min_words=120):
     """
     Render the page in a headless Chromium browser to defeat JavaScript bot
@@ -378,42 +367,59 @@ def fetch_with_browser(url, attempts=3, min_words=120):
         print("⚠️  playwright not available, skipping browser fallback")
         return None
 
-    for attempt in range(1, attempts + 1):
-        text = ''
-        try:
-            with sync_playwright() as pw:
-                browser = pw.chromium.launch(headless=True)
-                try:
-                    page = browser.new_page(user_agent=get_user_agent())
-                    # Abort any request (navigation, redirect, subresource) to a
-                    # non-public host, so a submitted page can't steer the
-                    # browser at internal addresses.
-                    page.route("**/*", _route_public_only)
-                    page.goto(url, wait_until='domcontentloaded', timeout=45000)
-                    # Let the challenge script run and reload the page.
+    deadline = time.monotonic() + MAX_BROWSER_SECONDS
+
+    def ms(limit):
+        """``limit``, or the time left if that is shorter. Playwright reads 0 as no limit."""
+        return max(1, min(limit, (deadline - time.monotonic()) * 1000))
+
+    with PublicProxy(deadline, MAX_BROWSER_BYTES) as proxy:
+        for attempt in range(1, attempts + 1):
+            if time.monotonic() >= deadline:
+                print("⚠️  Browser fallback ran out of time")
+                break
+            text = ''
+            try:
+                with sync_playwright() as pw:
+                    browser = pw.chromium.launch(
+                        headless=True,
+                        timeout=ms(30000),
+                        # The proxy decides what the browser can reach, so
+                        # nothing may go around it: not loopback, which
+                        # Chromium exempts by default, and not WebRTC over UDP.
+                        proxy={'server': proxy.url, 'bypass': '<-loopback>'},
+                        args=['--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+                    )
                     try:
-                        page.wait_for_load_state('networkidle', timeout=15000)
-                    except Exception:
-                        pass
-                    # Poll until real content appears; nudge with a reload if stuck.
-                    for i in range(15):
-                        page.wait_for_timeout(2000)
-                        text = extract_readable_text(page.content())
-                        if len(text.split()) >= min_words:
-                            break
-                        if i in (5, 10):
-                            try:
-                                page.reload(wait_until='domcontentloaded', timeout=45000)
-                            except Exception:
-                                pass
-                finally:
-                    browser.close()
-        except Exception as e:
-            print(f"⚠️  Browser attempt {attempt}/{attempts} failed: {e}")
-            continue
-        if len(text.split()) >= min_words:
-            return text
-        print(f"⚠️  Browser attempt {attempt}/{attempts}: insufficient content ({len(text.split())} words)")
+                        page = browser.new_page(user_agent=get_user_agent())
+                        page.goto(url, wait_until='domcontentloaded', timeout=ms(45000))
+                        # Let the challenge script run and reload the page.
+                        try:
+                            page.wait_for_load_state('networkidle', timeout=ms(15000))
+                        except Exception:
+                            pass
+                        # Poll until real content appears; nudge with a reload if stuck.
+                        for i in range(15):
+                            page.wait_for_timeout(ms(2000))
+                            # Not page.content(): it has no timeout, so a page
+                            # stuck in a script would hold the job.
+                            html = page.locator('html').inner_html(timeout=ms(15000))
+                            text = extract_readable_text(html)
+                            if len(text.split()) >= min_words or time.monotonic() >= deadline:
+                                break
+                            if i in (5, 10):
+                                try:
+                                    page.reload(wait_until='domcontentloaded', timeout=ms(45000))
+                                except Exception:
+                                    pass
+                    finally:
+                        browser.close()
+            except Exception as e:
+                print(f"⚠️  Browser attempt {attempt}/{attempts} failed: {e}")
+                continue
+            if len(text.split()) >= min_words:
+                return text
+            print(f"⚠️  Browser attempt {attempt}/{attempts}: insufficient content ({len(text.split())} words)")
 
     return None
 
