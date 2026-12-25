@@ -146,6 +146,14 @@ jobs:
           submitter_name=$(awk 'f{if(NF){print;f=0}} /### Your Name \/ Handle/{f=1}' /tmp/issue_body.txt | xargs)
           profile_link=$(awk 'f{if(NF){print;f=0}} /### Link to Profile \(Optional\)/{f=1}' /tmp/issue_body.txt | xargs)
 
+          # xargs runs echo, so a field starting with -e can turn a typed \n
+          # into a real newline. Keep each value on one line, or it could add
+          # or swallow other outputs in $GITHUB_OUTPUT below. (file_url is a
+          # single line from grep; "Prepare CTI file" checks it before use.)
+          source_url=${source_url//[$'\r\n']/}
+          submitter_name=${submitter_name//[$'\r\n']/}
+          profile_link=${profile_link//[$'\r\n']/}
+
           if [ -z "$submitter_name" ]; then
             submitter_name="A Helpful Contributor"
           fi
@@ -180,14 +188,14 @@ jobs:
           # reach the script through env, never through ${{ }} in run:, or
           # shell syntax in an issue (e.g. $(...)) would execute.
           PARSED_FILE_URL: ${{ steps.parse_issue.outputs.file_url }}
-          PARSED_CTI_FILE: ${{ steps.parse_issue.outputs.cti_file }}
           PARSED_SOURCE_URL: ${{ steps.parse_issue.outputs.source_url }}
           PARSED_HAS_MANUAL_CONTENT: ${{ steps.parse_issue.outputs.has_manual_content }}
         run: |
           mkdir -p .hearth/intel-drops
 
           file_url="$PARSED_FILE_URL"
-          cti_file="$PARSED_CTI_FILE"
+          # Built here, not taken from a step output: pasted issue text is written to it.
+          cti_file=".hearth/intel-drops/issue-${ISSUE_NUMBER}-cti.txt"
           source_url="$PARSED_SOURCE_URL"
           has_manual_content="$PARSED_HAS_MANUAL_CONTENT"
 
@@ -210,10 +218,23 @@ jobs:
           # If we don't have a file yet, try other methods
           if [ ! -f "$cti_file" ]; then
             if [ -n "$file_url" ]; then
+              # The link is untrusted. Same shape as the grep in "Parse Issue Body",
+              # but anchored, with a literal host, and with no whitespace or curl
+              # glob characters ({} and []).
+              link_pattern='^https://github\.com/[^][{}[:space:]]*/files/[0-9]*/[^][{}[:space:]]*$'
+              if [[ ! "$file_url" =~ $link_pattern ]]; then
+                echo "❌ The file link in the issue is not a plain GitHub file link."
+                exit 1
+              fi
               echo "Downloading CTI file from URL..."
-              # Preserve the original filename from the URL
-              filename=$(basename "$file_url")
-              curl -s -L -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$file_url" -o ".hearth/intel-drops/$filename"
+              # Never name the output after the URL. generate_from_cti.py only
+              # needs the .pdf suffix to tell a PDF from text.
+              upload_file=".hearth/intel-drops/source_upload.txt"
+              if [[ "$(basename "$file_url")" == *.[pP][dD][fF] ]]; then
+                upload_file=".hearth/intel-drops/source_upload.pdf"
+              fi
+              # No token: attachments on this public repo do not need one.
+              curl -s -L --globoff -H "Accept: application/octet-stream" "$file_url" -o "$upload_file"
             elif [ -f "$cti_file" ]; then
               echo "Using previously downloaded CTI file: $cti_file"
               cp "$cti_file" ".hearth/intel-drops/source_cti.txt"
