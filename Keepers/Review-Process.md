@@ -13,6 +13,7 @@ Every submission arrives as a GitHub issue and moves forward when a maintainer a
 | Submission      | Issue opened             | `issue-labeler.yaml` labels by hunt type                                                          |
 | Drafting        | `intel-submission` label | `issue-generate-hunts.yml` drafts a hunt from the CTI and comments on the issue                   |
 | Manual drafting | `submission` label       | `process-hunt-submission.yml` drafts from the submitted form                                      |
+| Start a draft   | `run-draft` label        | Drafts a submission from outside the team. Submissions from members don't need it                 |
 | Re-roll         | `regenerate` label       | Re-drafts with reviewer feedback. Capped at 5 attempts                                            |
 | Approval        | `approved` label         | `pr-from-approval.yml` opens a PR, assigns the hunt ID, labels it `needs-review` + `automated-pr` |
 | Merge           | Maintainer merges        | Site data, database, and leaderboard rebuild automatically                                        |

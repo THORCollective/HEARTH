@@ -274,12 +274,21 @@ Your output should look like this:
 """
 
 
+# Longest report read, in characters: a couple of hundred pages. Bounds the
+# number of paid calls one submission can make (at most 8 chunks, plus 2).
+MAX_CTI_CHARS = 500_000
+
+
 def summarize_cti_with_map_reduce(text, model="gpt-4", max_tokens=128000):
     """
     Summarizes long text by splitting it into chunks, summarizing each,
     and then creating a final summary of the summaries.
     This is a 'map-reduce' approach to handle large contexts.
     """
+    if len(text) > MAX_CTI_CHARS:
+        print(f"::warning::CTI is longer than {MAX_CTI_CHARS} characters; using the start.")
+        text = text[:MAX_CTI_CHARS]
+
     # Estimate token count (very rough approximation)
     text_token_count = len(text) / 4
 
@@ -489,6 +498,8 @@ def read_file_content(file_path):
             text = ""
             for page in reader.pages:
                 text += page.extract_text() + "\n"
+                if len(text) > MAX_CTI_CHARS:
+                    break
             return text.strip()
         except Exception as e:
             print(f"Error reading PDF {file_path}: {e!s}")

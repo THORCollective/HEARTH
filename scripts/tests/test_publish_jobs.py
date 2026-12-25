@@ -205,10 +205,17 @@ def test_assigned_ids_are_pushed(repo):
     assert "new-hunt" not in repo.git("ls-tree", "-r", "main", cwd=repo.origin)
 
 
-def test_ids_wait_for_the_next_sweep_when_hunts_changed(repo):
+def test_a_new_sweep_starts_when_hunts_changed(repo):
+    stubs = repo.root / "bin"
+    stubs.mkdir()
+    (stubs / "gh").write_text(f'#!/bin/sh\necho "$@" > {repo.root}/gh-args\n')
+    (stubs / "gh").chmod(0o755)
     swept = _patch(repo, _ASSIGN)
     tip = repo.commit({"Flames/H002.md": "taken\n"})
-    assert repo.run(_ID_PUSH, SWEPT_FROM=swept) == (0, "")
+    path = f"{stubs}{os.pathsep}{os.environ['PATH']}"
+    assert repo.run(_ID_PUSH, SWEPT_FROM=swept, PATH=path) == (0, "")
+    args = (repo.root / "gh-args").read_text()
+    assert args == "workflow run assign-hunt-ids.yml --ref main\n"
     assert repo.git("rev-parse", "main", cwd=repo.origin) == tip
 
 
