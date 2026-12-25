@@ -104,7 +104,7 @@ For example, in Claude Desktop:
   "mcpServers": {
     "hearth": {
       "command": "npx",
-      "args": ["-y", "@thorcollective/hearth-mcp@0.2.0"],
+      "args": ["-y", "@thorcollective/hearth-mcp@0.2.1"],
       "env": { "HEARTH_OFFLINE": "1" }
     }
   }
