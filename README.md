@@ -102,7 +102,7 @@ Maintainers reviewing submissions: see **[Review-Process.md](/Keepers/Review-Pro
 | **Interactive Database**     | [Searchable, filterable, sortable](https://thorcollective.github.io/HEARTH/) interface for all hunts. Find what you need fast.                                                                                                                                                                                                                                                      |
 | **Coverage Heatmap**         | [/coverage-heatmap.html](https://hearth.thorcollective.com/coverage-heatmap.html) — the full MITRE ATT&CK matrix, colored by how many community hunts cover each technique. Click a cell to see the hunts (or the gap). Lives alongside the [Coverage Map](https://hearth.thorcollective.com/graph.html) under the [Coverage hub](https://hearth.thorcollective.com/coverage.html). |
 | **AI-Powered CTI Analysis**  | Submit a CTI link — **Claude** reads, analyzes, and drafts a complete hunt hypothesis automatically.                                                                                                                                                                                                                                                                                |
-| **MITRE ATT&CK Integration** | Validates technique IDs against the full Enterprise framework (697 techniques, 99% accuracy).                                                                                                                                                                                                                                                                                       |
+| **MITRE ATT&CK Integration** | Checks every hunt's tactics and technique IDs against the current ATT&CK Enterprise matrix.                                                                                                                                                                                                                                                                                         |
 | **Duplicate Detection**      | AI-powered similarity analysis flags potential duplicates before they're merged, ranked by closeness with an explanation for each.                                                                                                                                                                                                                                                  |
 | **Automated Workflows**      | GitHub Actions manage the full submission lifecycle — from draft to PR to merge.                                                                                                                                                                                                                                                                                                    |
 | **Review & Regeneration**    | Maintainers can re-roll AI-generated hunts by adding a `regenerate` label — iterate until it's right.                                                                                                                                                                                                                                                                               |
@@ -123,29 +123,28 @@ Maintainers reviewing submissions: see **[Review-Process.md](/Keepers/Review-Pro
 ### Database Index
 
 - **SQLite database** (`database/hunts.db`) provides a queryable index of every hunt
-- Automatically rebuilt when hunt files change
+- `database/hunts.db` is gitignored; build it locally with `python scripts/build_hunt_database.py`
 - Used for reporting and ad-hoc queries. Duplicate detection reads the hunt files directly rather than this index
 - See [database/README.md](database/README.md) for details
 
 ### CTI Extraction
 
 - **Compression**: Brotli, Zstandard, and Gzip
-- **JS Rendering**: Falls back to readability-lxml for JS-heavy sites
+- **JS Rendering**: Falls back to readability-lxml, then a headless browser (Playwright), for JS-heavy or bot-challenged sites
 - **Formats**: HTML, PDF, and DOCX
 - **Smart Parsing**: Extracts article content from common blog/report structures
 
 ### MITRE ATT&CK Integration
 
-- **697 Techniques**: Complete Enterprise ATT&CK framework indexed
-- **Real-time Validation**: Technique IDs validated against MITRE data
-- **Confidence Scoring**: Multi-tier fallback (MITRE → table → keywords)
+- **Source of truth**: `public/mitre-matrix.json`, rebuilt monthly from MITRE's ATT&CK data
+- **Validation**: Hunt tactics and technique IDs that are not in the current matrix fail the schema check
 
 ### Automation Workflows
 
-- Duplicate detection via vector embeddings
+- Duplicate detection by asking Claude to compare a draft with existing hunts
 - AI-powered hunt generation from CTI sources
-- Automatic database maintenance on file changes
-- TTP diversity analysis and content validation
+- Site data rebuilt when hunt files change on main
+- Hunt schema, ID collision and detection rule validation on pull requests
 
 **Further reading:**
 [Database Architecture](database/README.md) · [Optimization Guide](docs/OPTIMIZATION_GUIDE.md) · [Testing Guide](docs/TESTING_GUIDE.md) · [Scripts](scripts/) · [Workflows](.github/workflows/)
@@ -155,7 +154,7 @@ Maintainers reviewing submissions: see **[Review-Process.md](/Keepers/Review-Pro
 <details>
 <summary><strong>Built With</strong></summary>
 
-- **Frontend**: HTML5, CSS3, React (loaded in the browser, no build step)
+- **Frontend**: TypeScript and CSS built with Vite; the hunt database page (`index.html`) uses React loaded in the browser
 - **Backend & Automation**: GitHub Actions, Python, Claude (Anthropic) API, OpenAI API, SQLite
 - **Hosting**: GitHub Pages
 
@@ -166,14 +165,14 @@ Maintainers reviewing submissions: see **[Review-Process.md](/Keepers/Review-Pro
 
 For maintainers and self-hosted instances, HEARTH is configured via environment variables.
 
-| Variable            | Description                        | Default           | Required         |
-| :------------------ | :--------------------------------- | :---------------- | :--------------- |
-| `AI_PROVIDER`       | AI provider (`claude` or `openai`) | `claude`          | No               |
-| `ANTHROPIC_API_KEY` | API key for Claude                 | -                 | Yes (for Claude) |
-| `OPENAI_API_KEY`    | API key for OpenAI                 | -                 | Yes (for OpenAI) |
-| `CLAUDE_MODEL`      | Claude model version               | `claude-sonnet-5` | No               |
+| Variable            | Description                        | Default             | Required         |
+| :------------------ | :--------------------------------- | :------------------ | :--------------- |
+| `AI_PROVIDER`       | AI provider (`claude` or `openai`) | `claude`            | No               |
+| `ANTHROPIC_API_KEY` | API key for Claude                 | -                   | Yes (for Claude) |
+| `OPENAI_API_KEY`    | API key for OpenAI                 | -                   | Yes (for OpenAI) |
+| `CLAUDE_MODEL`      | Claude model version               | `claude-sonnet-5-6` | No               |
 
-**GitHub Actions setup:** Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `HEARTH_TOKEN` as **Repository Secrets**. Optionally set `AI_PROVIDER` and `CLAUDE_MODEL` as **Repository Variables**.
+**GitHub Actions setup:** Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `HEARTH_TOKEN` as **Repository Secrets**. Optionally set `AI_PROVIDER` and `CLAUDE_MODEL` as **Repository Variables**. Workflows that push to `main` also need the `HEARTH_BOT_CLIENT_ID` variable and `HEARTH_BOT_PRIVATE_KEY` secret.
 
 </details>
 
@@ -193,14 +192,12 @@ For maintainers and self-hosted instances, HEARTH is configured via environment 
 
 **Duplicate detection is slow or failing**
 
-- Database auto-rebuilds on file changes
-- Maintainers can manually rebuild: `python scripts/build_hunt_database.py --rebuild`
-- See [database/README.md](database/README.md)
+- Check that `ANTHROPIC_API_KEY` is set; detection compares against the hunt files through the Claude API
+- See the workflow run log for the error
 
 **Database appears out of sync**
 
-- Auto-updates via GitHub Actions on every merge to main
-- For local testing: `python scripts/build_hunt_database.py`
+- `database/hunts.db` is a local, gitignored index; rebuild it with `python scripts/build_hunt_database.py --rebuild`
 
 For other issues, check [existing issues](https://github.com/THORCollective/HEARTH/issues) or [open a new one](https://github.com/THORCollective/HEARTH/issues/new).
 

@@ -1,6 +1,5 @@
 import os
 import random
-import re
 import sys
 import time
 from pathlib import Path
@@ -22,15 +21,6 @@ try:
     CLAUDE_AVAILABLE = True
 except ImportError:
     CLAUDE_AVAILABLE = False
-
-# Import MITRE ATT&CK data
-try:
-    from mitre_attack import get_mitre_attack
-
-    MITRE_AVAILABLE = True
-except ImportError:
-    print("⚠️ MITRE ATT&CK data not available. Using fallback tactic matching.")
-    MITRE_AVAILABLE = False
 
 # Import duplicate detection
 try:
@@ -116,91 +106,6 @@ OUTPUT_DIR = Path("Flames/")
 PROCESSED_DIR = Path(".hearth/processed-intel-drops/")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def extract_technique_and_tactic(content: str) -> tuple:
-    """
-    Extract technique ID and tactic from generated hunt content.
-    Uses MITRE ATT&CK data for validation and accurate tactic mapping.
-
-    Returns:
-        tuple: (technique_id, tactic, confidence_score)
-    """
-    import re
-
-    # Try to extract technique ID from content
-    technique_pattern = r"T\d{4}(?:\.\d{3})?"
-    techniques_found = re.findall(technique_pattern, content)
-
-    if techniques_found and MITRE_AVAILABLE:
-        # Validate using MITRE data
-        mitre = get_mitre_attack()
-        for tech_id in techniques_found:
-            tech_data = mitre.validate_technique(tech_id)
-            if tech_data:
-                tactic = mitre.get_technique_tactic(tech_id)
-                if tactic:
-                    print(f"✅ Validated technique {tech_id}: {tech_data['name']}")
-                    print(f"   MITRE tactic: {tactic}")
-                    return (tech_id, tactic, 1.0)  # 100% confidence from MITRE
-
-    # Fallback: Extract from table in generated content
-    lines = content.split("\n")
-    for line in lines:
-        if "|" in line:
-            parts = [p.strip() for p in line.split("|")]
-            if len(parts) >= 4:
-                potential_tactic = (
-                    parts[2].strip() if len(parts) > 2 and parts[2].strip() else None
-                )
-                if potential_tactic and potential_tactic.lower() != "tactic":
-                    # Validate tactic name if MITRE available
-                    if MITRE_AVAILABLE:
-                        mitre = get_mitre_attack()
-                        # Normalize tactic name
-                        for mitre_tactic in mitre.tactics.keys():
-                            if mitre_tactic.lower() == potential_tactic.lower():
-                                return (
-                                    None,
-                                    mitre_tactic,
-                                    0.8,
-                                )  # 80% confidence from table
-                    return (None, potential_tactic, 0.7)  # 70% confidence from table
-
-    # Final fallback: Keyword-based inference (low confidence)
-    hypothesis = content.split("\n")[0].strip()
-    hypothesis_lower = hypothesis.lower()
-
-    if any(
-        word in hypothesis_lower
-        for word in [
-            "tunnel",
-            "proxy",
-            "socks",
-            "c2",
-            "command",
-            "control",
-            "communication",
-        ]
-    ):
-        return (None, "Command And Control", 0.3)
-    elif any(
-        word in hypothesis_lower
-        for word in ["download", "execute", "run", "launch", "powershell", "cmd"]
-    ):
-        return (None, "Execution", 0.3)
-    elif any(
-        word in hypothesis_lower
-        for word in ["persist", "startup", "service", "registry", "scheduled"]
-    ):
-        return (None, "Persistence", 0.3)
-    elif any(
-        word in hypothesis_lower
-        for word in ["credential", "password", "token", "hash", "mimikatz"]
-    ):
-        return (None, "Credential Access", 0.3)
-    else:
-        return (None, "Command And Control", 0.2)  # Default fallback
 
 
 SYSTEM_PROMPT = """You are a threat hunter generating HEARTH markdown files.

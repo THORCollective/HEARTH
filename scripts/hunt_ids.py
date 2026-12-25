@@ -18,8 +18,6 @@ from pathlib import Path
 #: ``scripts/process_hunt_submission.py``; keep the two in sync.
 CATEGORY_PREFIXES = {"Flames": "H", "Embers": "B", "Alchemy": "M"}
 
-HUNT_STEM_RE = re.compile(r"^H(\d+)$")
-
 
 def prefix_for_category(category: str) -> str:
     """ID prefix for a category directory name. Unknown categories -> ``"H"``."""

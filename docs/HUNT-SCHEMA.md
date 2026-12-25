@@ -39,17 +39,19 @@ submitter:
 | `id` | string matching `^[HBM]\d{3,}$` | yes | Hunt ID. `H` for Flames, `B` for Embers, `M` for Alchemy. Sequential, e.g. `H001`, `B016`, `M015`. |
 | `category` | enum: `Flames`, `Embers`, `Alchemy` | yes | Which PEAK framework directory this hunt lives in. Must match the directory the file is in. |
 | `hypothesis` | string (>=10 chars) | yes | One-sentence description of the suspected adversary behavior. |
-| `tactics` | array of strings | yes | Canonical MITRE ATT&CK tactic names (e.g. `Persistence`, `Command and Control`). At least one. |
+| `tactics` | array of strings | yes | Current ATT&CK Enterprise tactic names from `public/mitre-matrix.json` (e.g. `Persistence`, `Command and Control`), or `Multiple`. At least one. |
 | `tags` | array of `^[a-z0-9_]+$` | yes | Lowercase keyword tags, no `#` prefix. Underscores instead of dashes/dots. At least one. |
-| `submitter` | object: `{name, link?}` | yes | Contributor attribution. `name` required; `link` optional (URL or empty string). |
+| `submitter` | object: `{name, link?, links?}` | yes | Contributor attribution. `name` required; `link` optional (URL or empty string); `links` (two or more strings) only when a submitter lists several profiles. |
 | `title` | string | no | Display title. If omitted, consumers fall back to the hypothesis. |
-| `techniques` | array of `^T\d{4}(\.\d{3})?$` | no | MITRE ATT&CK technique IDs in canonical dot notation, e.g. `T1110`, `T1547.001`. If included, at least one. |
+| `techniques` | array of `^T\d{4}(\.\d{3})?$` | no | MITRE ATT&CK technique IDs in canonical dot notation, e.g. `T1110`, `T1547.001`. Must be in the current matrix. If included, at least one. |
 | `severity` | enum: `critical, high, medium, low, informational` | no | Hunt severity / impact rating. |
 | `status` | enum: `current, stale, retired` | no | Lifecycle state. Defaults to `current` when omitted. |
 | `created` | ISO date (`YYYY-MM-DD`) | no | When this hunt was first authored. Quote the value in YAML so it stays a string. |
 | `last_reviewed` | ISO date (`YYYY-MM-DD`) | no | When the hunt was last verified as still relevant. Quote the value in YAML so it stays a string. |
 | `related_hunt_ids` | array of `^[HBM]\d{3,}$` | no | Other hunt IDs this one connects to. If included, at least one. |
 | `required_data_sources` | array of strings | no | Data sources or telemetry the hunt needs. If included, at least one. |
+| `data_source_categories` | array, unique, from: `endpoint`, `windows`, `network`, `cloud`, `identity`, `email`, `web_proxy`, `application`, `macos`, `appliance` | required by CI | Telemetry categories useful for running the hunt. The drafting workflows add it; `scripts/backfill_data_sources.py --check` fails the PR if it is missing. |
+| `validation` | object: `{status, date, rule?}` | no | Result of replaying the hunt's detection rule. `status` is `validated` or `untested`; `date` is a quoted ISO date; `rule` (`validation/<ID>.yml`) is required when `validated`. |
 | `false_positive_notes` | string | no | Known false-positive scenarios; how to baseline. |
 | `detection_queries` | array of `{platform, query, description?}` | no | Concrete query examples (KQL, SPL, EQL, SQL, etc.). |
 | `notes` | string | no | Free-form notes that don't fit elsewhere. |

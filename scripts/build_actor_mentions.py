@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 MIN_ALIAS_LEN = 4
 REPO_ROOT = Path(__file__).resolve().parent.parent

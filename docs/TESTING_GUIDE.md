@@ -23,9 +23,9 @@ pip install -r requirements.txt
 python -m pytest scripts/tests -q
 ```
 
-70 tests, roughly a second. Run from the repo root: `pythonpath = ["."]` in `pyproject.toml` is what makes `scripts.*` importable.
+Run from the repo root: `pythonpath = ["."]` in `pyproject.toml` is what makes `scripts.*` importable.
 
-| Test file                          | Covers                                                      |
+| Test file (selection)              | Covers                                                      |
 | :--------------------------------- | :---------------------------------------------------------- |
 | `test_hunt_parser.py`              | Markdown parsing, both frontmatter and legacy table formats |
 | `test_hunt_schema.py`              | Frontmatter schema validation                               |
@@ -37,11 +37,11 @@ python -m pytest scripts/tests -q
 
 Shared fixtures live in `scripts/tests/fixtures/`, exposed through the `fixtures_dir` fixture in `conftest.py`.
 
-**CI runs this suite on every pull request**, via `validate-hunt-schema.yml`. That workflow carries no path filter — deliberately, so it can be a required status check — and runs the hunt-ID collision check and per-file schema validation before `pytest scripts/tests/ -v`.
+**CI runs this suite on every pull request**, via `validate-hunt-schema.yml`. That workflow carries no path filter — deliberately, so it can be a required status check — and runs the hunt-ID collision check and per-file schema validation before `pytest scripts/tests/ -v`, and replays the detection rules afterwards.
 
-`ci.yml` is a separate guard for the Node side: build, type-check, and vitest, plus a flake8 pass over `scripts/` and `.github/scripts/` limited to syntax errors and undefined names (`--select=E9,F63,F7,F82`).
+`ci.yml` is a separate guard for the Node side: build, type-check, vitest, and the MCP server build, plus a flake8 pass over `scripts/` and `.github/scripts/` limited to syntax errors and undefined names (`--select=E9,F63,F7,F82`).
 
-Some legacy-format hunt files still exist, so a passing run emits `DeprecationWarning`s from the parser. That's expected.
+Some tests parse legacy-format fixtures, so a passing run emits `DeprecationWarning`s from the parser. That's expected.
 
 ---
 
@@ -136,6 +136,8 @@ Response length: 201,493 bytes
 ```bash
 # Test different sites with various compression
 python3 << 'EOF'
+import sys
+sys.path[:0] = ['.', '.github/scripts']
 from process_issue import get_cti_content
 
 test_urls = [
@@ -160,6 +162,8 @@ EOF
 ```bash
 # Test 404 error handling
 python3 << 'EOF'
+import sys
+sys.path[:0] = ['.', '.github/scripts']
 from process_issue import get_cti_content
 
 # Test invalid URL
@@ -198,19 +202,13 @@ The attack was observed targeting government organizations in Eastern Europe.
 EOF
 
 # Run hunt generation
-python scripts/generate_from_cti.py
+CTI_SOURCE_URL="https://example.com/report" python scripts/generate_from_cti.py
 
-# Check output
-ls -lh Flames/H-*.md | tail -5
+# Check output: the hunt is written as an ID-less draft
+ls -lh Incoming/
 ```
 
-**Expected output**:
-
-```
-✅ Hunt generated successfully!
-   File: Flames/H-2025-073.md
-   Hypothesis: Threat actors are modifying Windows Defender registry keys...
-```
+The script reads the first file in `.hearth/intel-drops/`, so keep only the one you want to test there. The hunt ID is assigned after merge by `scripts/assign_hunt_ids.py`.
 
 ### Test 2: Test with Different AI Providers
 
@@ -225,40 +223,15 @@ AI_PROVIDER=openai python scripts/generate_from_cti.py
 ### Test 3: Verify Generated Hunt Format
 
 ```bash
-# Check that generated hunt follows HEARTH format
-python3 << 'EOF'
-import re
+# Parse every draft the same way CI does
+python3 -c "
 from pathlib import Path
-
-# Get latest hunt file
-flames_dir = Path("Flames")
-hunt_files = sorted(flames_dir.glob("H-*.md"))
-latest_hunt = hunt_files[-1] if hunt_files else None
-
-if latest_hunt:
-    content = latest_hunt.read_text()
-
-    # Validation checks
-    checks = {
-        "Has hypothesis (non-heading start)": not content.strip().startswith('#'),
-        "Has hunt table": '| Hunt # |' in content or '| Idea |' in content,
-        "Has data sources": '## Data Sources' in content,
-        "Has hunt steps": '## Hunt Steps' in content,
-        "Has references": '## References' in content,
-    }
-
-    print(f"📝 Validating: {latest_hunt.name}\n")
-    for check, passed in checks.items():
-        status = "✅" if passed else "❌"
-        print(f"   {status} {check}")
-
-    if all(checks.values()):
-        print(f"\n✅ Hunt format validation PASSED")
-    else:
-        print(f"\n❌ Hunt format validation FAILED")
-else:
-    print("❌ No hunt files found")
-EOF
+from scripts.hunt_parser import parse_draft_file
+for f in Path('Incoming').glob('*.md'):
+    if f.name.lower() != 'readme.md':
+        parse_draft_file(f)
+        print('OK', f.name)
+"
 ```
 
 ---
@@ -277,29 +250,6 @@ ls -lh database/hunts.db
 # Check database contents
 sqlite3 database/hunts.db "SELECT COUNT(*) as total_hunts FROM hunts;"
 sqlite3 database/hunts.db "SELECT tactic, COUNT(*) as count FROM hunts GROUP BY tactic ORDER BY count DESC LIMIT 5;"
-```
-
-**Expected output**:
-
-```
-🗄️  HEARTH Hunt Database Builder
-   Database: database/hunts.db
-
-📁 Scanning Flames/ (69 files)...
-  ✅ Adding H-2025-001.md...
-  ✅ Adding H-2025-002.md...
-  ...
-
-✨ Update complete!
-   Processed: 69 files
-   Added: 69 new hunts
-
-📊 Database Statistics:
-   Total hunts: 69
-   Unique tactics: 12
-
-total_hunts
-69
 ```
 
 ### Test 2: Test Database Performance
@@ -331,21 +281,8 @@ python scripts/build_hunt_database.py --rebuild
 ### Test 3: Test Duplicate Detection
 
 ```bash
-# Test duplicate detection with database
-python3 << 'EOF'
-from scripts.duplicate_detection import check_duplicates_for_new_submission
-
-# Test hypothesis
-test_hypothesis = "Threat actors are using PowerShell to disable Windows Defender by modifying registry keys to evade detection on enterprise workstations."
-
-print("🔍 Testing duplicate detection...\n")
-result = check_duplicates_for_new_submission(test_hypothesis)
-
-print(f"Duplicate found: {result['is_duplicate']}")
-if result['is_duplicate']:
-    print(f"Similar to: {result['similar_hunts'][0]['filename']}")
-    print(f"Similarity score: {result['similar_hunts'][0]['similarity']:.2%}")
-EOF
+# Needs ANTHROPIC_API_KEY
+python scripts/duplicate_detection.py check --hunt Flames/H001.md
 ```
 
 ---
@@ -426,6 +363,8 @@ rm -f .hearth/intel-drops/test-*.txt
 # 2. Test CTI extraction
 echo -e "\n2️⃣  Testing CTI extraction..."
 python3 << 'PYTHON'
+import sys
+sys.path[:0] = ['.', '.github/scripts']
 from process_issue import get_cti_content, save_cti_content_to_file
 
 url = "https://thedfirreport.com/2025/09/29/from-a-single-click-how-lunar-spider-enabled-a-near-two-month-intrusion/"
@@ -451,11 +390,11 @@ python scripts/build_hunt_database.py --quiet
 echo -e "\n4️⃣  Testing hunt generation..."
 # Move test CTI to input directory
 mv .hearth/intel-drops/issue-test-999-cti.txt .hearth/intel-drops/test-cti.txt
-python scripts/generate_from_cti.py
+CTI_SOURCE_URL="https://example.com/report" python scripts/generate_from_cti.py
 
 # 5. Verify output
 echo -e "\n5️⃣  Verifying generated hunt..."
-LATEST_HUNT=$(ls -t Flames/H-*.md | head -1)
+LATEST_HUNT=$(ls -t Incoming/*.md | grep -vi readme | head -1)
 if [ -f "$LATEST_HUNT" ]; then
     echo "✅ Hunt generated: $LATEST_HUNT"
     echo "   Preview:"
@@ -467,15 +406,7 @@ fi
 
 # 6. Test duplicate detection
 echo -e "\n6️⃣  Testing duplicate detection..."
-python3 << 'PYTHON'
-from scripts.duplicate_detection import check_duplicates_for_new_submission
-
-hypothesis = "Threat actors are using malicious JavaScript files disguised as tax forms to deliver Brute Ratel malware via MSI installers."
-
-result = check_duplicates_for_new_submission(hypothesis)
-print(f"✅ Duplicate detection completed")
-print(f"   Is duplicate: {result['is_duplicate']}")
-PYTHON
+python scripts/duplicate_detection.py check --hunt "$LATEST_HUNT"
 
 echo -e "\n✅ All integration tests passed!"
 ```
@@ -516,8 +447,7 @@ Before submitting a PR or deploying changes:
 
 - [ ] Build database from scratch
 - [ ] Update database with new hunt
-- [ ] Test performance improvement vs file-based
-- [ ] Verify database auto-updates on file changes
+- [ ] Verify the database build workflow passes
 
 ### GitHub Actions
 
