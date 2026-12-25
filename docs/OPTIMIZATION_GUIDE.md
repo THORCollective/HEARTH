@@ -11,29 +11,11 @@ This document outlines performance optimizations implemented in HEARTH and poten
 
 ## Implemented Optimizations
 
-### 1. SQLite Database Indexing ✅ (Implemented)
+### 1. SQLite Database Index (not used by duplicate detection)
 
-**Problem**: Duplicate detection required reading 69+ markdown files on every submission, taking 15-30 seconds in GitHub Actions.
+`scripts/build_hunt_database.py` builds `database/hunts.db`, a local, gitignored index for reporting and ad-hoc queries. `.github/workflows/update-hunt-database.yml` checks that it builds when hunt files change.
 
-**Solution**: SQLite database index with automatic updates.
-
-**Performance Gain**:
-- **30-60x faster** duplicate detection
-- Reduced from ~15-30s to ~0.5s in GitHub Actions
-- 99% reduction in file I/O operations
-
-**Implementation Details**:
-- Database: `database/hunts.db` (SQLite)
-- Builder script: `scripts/build_hunt_database.py`
-- Auto-update workflow: `.github/workflows/update-hunt-database.yml`
-- Fallback to file-based approach if database unavailable
-
-**Cost Savings**:
-- ~25-29 seconds saved per workflow run
-- Approximately $0.0001-0.0002 saved per run
-- Annual savings: ~$10-20 (based on 100 submissions/year)
-
-**Maintenance**: Fully automated via GitHub Actions
+Duplicate detection does not read this index. It reads the hunt markdown files and asks Claude to compare them (`scripts/duplicate_detection.py`).
 
 ---
 
@@ -437,8 +419,6 @@ Current performance baselines (as of November 2025):
 
 | Metric | Before Optimization | After Optimization | Improvement |
 |--------|-------------------|-------------------|-------------|
-| Duplicate Detection | 15-30s | 0.5s | **30-60x faster** |
-| Database Query Time | N/A (file-based) | <10ms | **Instant** |
 | CTI Extraction Success Rate | ~60% | ~98% | **63% improvement** |
 | GitHub Actions Runtime | ~90s | ~65s | **28% faster** |
 | API Cost per Submission | $0.045 | $0.045 | *No change yet* |

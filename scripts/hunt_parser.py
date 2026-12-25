@@ -30,7 +30,6 @@ class HuntValidationError(ValueError):
 
 
 _TECHNIQUE_RE = re.compile(r"T(\d{4})(?:[._/](\d{3}))?")
-_TAG_RE = re.compile(r"#([\w\-\.]+)")
 _SUBMITTER_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 

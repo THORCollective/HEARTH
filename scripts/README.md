@@ -10,7 +10,7 @@ Markdown files in `Flames/`, `Embers/`, and `Alchemy/` are the source of truth. 
 | :----------------- | :----------------------------------------------------------------- |
 | `scripts/`         | The pipeline, builders, and shared library modules documented here |
 | `scripts/tests/`   | Pytest suite — see [Testing](#testing)                             |
-| `.github/scripts/` | Workflow-only helpers: `process_issue.py`, `notebook_generator.py` |
+| `.github/scripts/` | Workflow-only helpers                                              |
 
 ## Hunt generation pipeline
 
@@ -22,6 +22,9 @@ Turns a CTI link or a manual submission into a drafted hunt and a pull request.
 | `generate_from_cti.py`       | The core drafting step. Sends extracted CTI to Claude (or OpenAI) and writes a complete hunt file. | `issue-generate-hunts.yml`       |
 | `process_hunt_submission.py` | Parses a submission issue body and drafts a hunt from it.                                          | `process-hunt-submission.yml`    |
 | `duplicate_detection.py`     | AI similarity check against every existing hunt; flags likely duplicates before merge.             | called by the drafting workflows |
+| `drafts.py`                  | Renders generator output as an ID-less draft for `Incoming/`. Library module.                      | imported                         |
+| `claude_text.py`             | Shared helper for text-in, text-out Claude calls. Library module.                                  | imported                         |
+| `url_safety.py`              | Blocks fetches of submitted URLs that resolve to non-public addresses. Library module.             | imported                         |
 | `reassign_hunt_id.py`        | Reassigns a draft's hunt ID when it collides with one already taken.                               | `pr-from-approval.yml`           |
 
 **Environment:** `generate_from_cti.py` reads `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and `CLAUDE_MODEL`, plus per-run inputs `CTI_SOURCE_URL`, `SUBMITTER_NAME`, `PROFILE_LINK`, `FEEDBACK`, and `REGENERATE` (`true` when regenerating). `process_hunt_submission.py` reads the same provider variables plus `ISSUE_BODY`. `duplicate_detection.py` reads `ANTHROPIC_API_KEY` and `CLAUDE_MODEL`.
@@ -35,16 +38,23 @@ Hunt IDs get allocated across concurrent PRs, so collisions are caught rather th
 | Script                        | Purpose                                                                              | Run by                     |
 | :---------------------------- | :----------------------------------------------------------------------------------- | :------------------------- |
 | `hunt_ids.py`                 | Shared parsing, allocation, and rewriting helpers. Library module.                   | imported                   |
+| `assign_hunt_ids.py`          | Assigns IDs to drafts in `Incoming/` after merge and moves them into place.          | `assign-hunt-ids.yml`      |
+| `hunt_policy.py`              | Submission-format policy used by the collision check. Library module.                | imported                   |
 | `check_hunt_id_collisions.py` | Fails a PR that introduces a colliding hunt ID.                                      | `validate-hunt-schema.yml` |
 | `recheck_open_prs.py`         | Re-runs the collision check against every open PR after a merge shifts the ID space. | `recheck-open-prs.yml`     |
 
-## Parsing and schema
+## Parsing, schema, and validation
 
-| Script                      | Purpose                                                                           | Run by   |
-| :-------------------------- | :-------------------------------------------------------------------------------- | :------- |
-| `hunt_parser.py`            | Parses hunt markdown into structured records. Library module.                     | imported |
-| `hunt_schema.py`            | Defines and validates the YAML frontmatter schema. Library module.                | imported |
-| `migrate_to_frontmatter.py` | One-off migration from the legacy 6-cell table format to frontmatter. Idempotent. | manual   |
+| Script                      | Purpose                                                                           | Run by                                             |
+| :-------------------------- | :-------------------------------------------------------------------------------- | :------------------------------------------------- |
+| `hunt_parser.py`            | Parses hunt markdown into structured records. Library module.                     | imported                                           |
+| `hunt_schema.py`            | Defines and validates the YAML frontmatter schema. Library module.                | imported                                           |
+| `attack_vocab.py`           | Checks tactics and techniques against `public/mitre-matrix.json`. Library module. | imported                                           |
+| `backfill_data_sources.py`  | Labels hunts with `data_source_categories`; `--check` fails on unlabelled hunts.  | drafting workflows, `validate-hunt-schema.yml`     |
+| `validate_hunts.py`         | Replays the Sigma rules in `validation/` against recorded attack data.            | `validate-hunt-schema.yml`                         |
+| `auto_validate.py`          | Drafts and replays validation rules for hunts that have none.                     | `auto-validate-hunts.yml`                          |
+| `check_hunt_injection.py`   | Flags prompt-injection-like text in changed hunt files.                           | `hunt-injection-check.yml`                         |
+| `migrate_to_frontmatter.py` | One-off migration from the legacy 6-cell table format to frontmatter. Idempotent. | manual (other scripts import its `SKIP_FILENAMES`) |
 
 `migrate_to_frontmatter.py` takes flags:
 
@@ -53,20 +63,20 @@ python scripts/migrate_to_frontmatter.py --dry-run          # preview
 python scripts/migrate_to_frontmatter.py --path Flames      # limit scope
 ```
 
-Files still in the legacy format emit a `DeprecationWarning` when parsed. A handful remain; the parser handles both formats.
+The parser still accepts the legacy format and emits a `DeprecationWarning` for it.
 
 ## Site data builders
 
-These regenerate the JSON and JS the GitHub Pages site reads. All take no arguments except `build_hunt_database.py`, which accepts `--rebuild`, `--quiet`, and `--db-path`.
+These regenerate the JSON and JS the GitHub Pages site reads. `build_hunt_database.py` accepts `--rebuild`, `--quiet`, and `--db-path`.
 
 | Script                      | Writes                                                    | Run by                     |
 | :-------------------------- | :-------------------------------------------------------- | :------------------------- |
-| `rebuild_hunts_data.py`     | `hunts-data.js`                                           | `update-hunts.yml`         |
+| `rebuild_hunts_data.py`     | `hunts-data.js`, `public/hunts-data.json`, actor mentions | `update-hunts.yml`         |
 | `build_hunt_database.py`    | `database/hunts.db`                                       | `update-hunt-database.yml` |
 | `generate_leaderboard.py`   | `Keepers/Contributors.md`                                 | `update_leaderboard.yml`   |
 | `build_mitre_matrix.py`     | `public/mitre-matrix.json`                                | `refresh-actor-graph.yml`  |
-| `build_actor_mentions.py`   | `public/actor-mentions.json`                              | manual                     |
-| `build_datasource_map.py`   | data-source-to-technique mapping                          | manual                     |
+| `build_actor_mentions.py`   | `public/actor-mentions.json`                              | `rebuild_hunts_data.py`    |
+| `build_datasource_map.py`   | `public/datasource-mapping.json`                          | manual                     |
 | `enrich-context-graph.cjs`  | `public/context-graph-data.json`                          | manual                     |
 | `enrich-phase2a.cjs`        | adds threat actor and campaign nodes to the context graph | `refresh-actor-graph.yml`  |
 | `extract-intel-sources.cjs` | adds CVEs and advisory links to the context graph         | manual                     |
@@ -78,7 +88,7 @@ These regenerate the JSON and JS the GitHub Pages site reads. All take no argume
 
 ## Testing
 
-The suite lives in `scripts/tests/` and covers the parser, schema, hunt IDs, CTI extraction, collision detection, and the frontmatter migration.
+The suite lives in `scripts/tests/` and covers the parsing, schema, and hunt-ID logic, the drafting and validation scripts, and checks on the workflows.
 
 ```bash
 pip install -r requirements.txt
@@ -88,11 +98,11 @@ python -m pytest scripts/tests -q
 The workflows install `requirements.lock` or `requirements-data.lock` instead. After
 changing `requirements.txt` or `requirements-data.in`, run `scripts/lock_requirements.sh`.
 
-70 tests, roughly a second. `pythonpath = ["."]` in `pyproject.toml` makes `scripts.*` importable from the repo root, so run pytest from there. The `fixtures_dir` fixture in `conftest.py` points at `scripts/tests/fixtures/`.
+`pythonpath = ["."]` in `pyproject.toml` makes `scripts.*` importable from the repo root, so run pytest from there. The `fixtures_dir` fixture in `conftest.py` points at `scripts/tests/fixtures/`.
 
-CI runs this suite on every pull request. `validate-hunt-schema.yml` deliberately carries no path filter — so it can serve as a required status check — and runs the collision check, per-file schema validation, and then `pytest scripts/tests/ -v`.
+CI runs this suite on every pull request. `validate-hunt-schema.yml` deliberately carries no path filter — so it can serve as a required status check — and runs the collision check, draft and per-file schema validation, the data source label check, `pytest scripts/tests/ -v`, and the detection rule replay.
 
-`ci.yml` is a separate guard covering the Node side: build, type-check, and vitest, plus a flake8 pass over `scripts/` and `.github/scripts/` limited to syntax errors and undefined names (`--select=E9,F63,F7,F82`).
+`ci.yml` is a separate guard covering the Node side: build, type-check, vitest, and the MCP server build, plus a flake8 pass over `scripts/` and `.github/scripts/` limited to syntax errors and undefined names (`--select=E9,F63,F7,F82`).
 
 ## Regenerating derived data
 
@@ -100,8 +110,8 @@ Safe to re-run at any time; all outputs are derived from the markdown.
 
 ```bash
 python scripts/rebuild_hunts_data.py            # site hunt data
-python scripts/build_hunt_database.py           # SQLite index for duplicate detection
+python scripts/build_hunt_database.py           # local SQLite index
 python scripts/generate_leaderboard.py          # contributor leaderboard
 ```
 
-If duplicate detection behaves oddly, rebuilding the database is the first thing to try. See [database/README.md](../database/README.md).
+Duplicate detection reads the hunt files directly, not the database. See [database/README.md](../database/README.md).

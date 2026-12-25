@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-
-import pytest
 
 from scripts.build_actor_mentions import (
     MIN_ALIAS_LEN,
