@@ -30,8 +30,10 @@ jobs:
           github-token: ${{secrets.HEARTH_TOKEN}}
           script: |
             const { data: authenticatedUser } = await github.rest.users.getAuthenticated();
-            const botUsername = authenticatedUser.login;
-            console.log(`Searching for comments by user: ${botUsername}`);
+            // Drafts are announced by github-actions[bot]. Older announcements came
+            // from the HEARTH_TOKEN account, and still count.
+            const botUsernames = ['github-actions[bot]', authenticatedUser.login];
+            console.log(`Searching for comments by: ${botUsernames.join(', ')}`);
 
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
@@ -39,7 +41,7 @@ jobs:
               issue_number: context.issue.number,
             });
             const regenComment = comments.reverse().find(comment => 
-              comment.user.login === botUsername && /Attempt \d+\/5/.test(comment.body)
+              botUsernames.includes(comment.user.login) && /Attempt \d+\/5/.test(comment.body)
             );
             let attempt = 0;
             if (regenComment) {
@@ -53,13 +55,14 @@ jobs:
       
       - name: "Halt if Max Regenerations Reached"
         if: steps.check_regen.outputs.attempt_count >= 5
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          token: ${{ secrets.HEARTH_TOKEN }}
-          issue-number: ${{ github.event.issue.number }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: |
             ⚠️ **Maximum Regeneration Limit Reached (5/5)**
             This hunt has been regenerated the maximum number of times. Please review the current draft or close this issue and start a new submission with different CTI.
+        run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -
       
       - name: "Fail workflow if max reached"
         if: steps.check_regen.outputs.attempt_count >= 5
@@ -245,11 +248,11 @@ jobs:
 
       - name: "Post manual content instructions on failure"
         if: failure() && steps.prepare_cti.conclusion == 'failure'
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          token: ${{ secrets.HEARTH_TOKEN }}
-          issue-number: ${{ github.event.issue.number }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: |
             ## 📋 Manual Content Required
 
             The automatic download didn't return usable article text. Common causes,
@@ -288,6 +291,7 @@ jobs:
             ```
 
             💡 **Tip:** For Medium articles, make sure to copy the entire article including all sections. The workflow will automatically detect and use your pasted content!
+        run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -
 
       - name: "Get latest feedback comment from author or admin"
         id: feedback
@@ -377,11 +381,11 @@ jobs:
           git push --force --set-upstream origin "draft/issue-$ISSUE_NUMBER"
 
       - name: "Comment on issue with draft link"
-        uses: peter-evans/create-or-update-comment@v4
-        with:
-          token: ${{ secrets.HEARTH_TOKEN }}
-          issue-number: ${{ github.event.issue.number }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: |
             ${{ github.event.label.name == 'regenerate' && format('♻️ A new version of the hunt has been drafted! (Attempt {0}/5)', steps.next_attempt.outputs.attempt_number) || format('✅ A new hunt has been drafted from your submission! (Attempt {0}/5)', steps.next_attempt.outputs.attempt_number) }}
             
             **Hypothesis:** ${{ steps.generate_draft_file.outputs.HYPOTHESIS }}
@@ -400,6 +404,7 @@ jobs:
             If you want to regenerate, **please leave a comment on this issue with your feedback or what you'd like changed, then add the `regenerate` label**.
             
             If it looks good, add the `approved` label.
+        run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -
 
       - name: "Remove 'needs-triage' label"
         if: success()
@@ -433,4 +438,4 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               name: 'regenerate'
-            }) 
+            })

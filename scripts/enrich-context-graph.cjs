@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIRS = {
@@ -136,12 +136,16 @@ function parseHypothesisFile(filePath, category, subtype) {
 }
 
 // ─── Get git dates and contributors ───
+// Hunt files only: H001.md, B001.md, M001.md.
+const HUNT_FILE = /^[HBM]\d{3,}\.md$/;
+
+function git(...args) {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf-8', timeout: 10000 }).trim();
+}
+
 function getGitCreatedDate(filePath) {
   try {
-    const result = execSync(
-      `git log --follow --diff-filter=A --format=%aI -- "${filePath}"`,
-      { cwd: ROOT, encoding: 'utf-8', timeout: 10000 }
-    ).trim();
+    const result = git('log', '--follow', '--diff-filter=A', '--format=%aI', '--', filePath);
     const lines = result.split('\n').filter(Boolean);
     return lines.length > 0 ? lines[lines.length - 1] : null;
   } catch { return null; }
@@ -149,21 +153,13 @@ function getGitCreatedDate(filePath) {
 
 function getGitUpdatedDate(filePath) {
   try {
-    const result = execSync(
-      `git log -1 --format=%aI -- "${filePath}"`,
-      { cwd: ROOT, encoding: 'utf-8', timeout: 10000 }
-    ).trim();
-    return result || null;
+    return git('log', '-1', '--format=%aI', '--', filePath) || null;
   } catch { return null; }
 }
 
 function getGitAuthors(filePath) {
   try {
-    const result = execSync(
-      `git log --format="%aN <%aE>" -- "${filePath}"`,
-      { cwd: ROOT, encoding: 'utf-8', timeout: 10000 }
-    ).trim();
-    return result.split('\n').filter(Boolean);
+    return git('log', '--format=%aN <%aE>', '--', filePath).split('\n').filter(Boolean);
   } catch { return []; }
 }
 
@@ -207,7 +203,7 @@ function main() {
     if (!fs.existsSync(dirPath)) continue;
 
     const files = fs.readdirSync(dirPath)
-      .filter(f => f.endsWith('.md'))
+      .filter(f => HUNT_FILE.test(f))
       .sort();
 
     console.log(`Parsing ${dir}/: ${files.length} files`);
@@ -494,4 +490,6 @@ function main() {
   console.log(`  Average hypothesis age: ${avgAgeDays} days`);
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { HUNT_FILE, getGitCreatedDate, getGitUpdatedDate, getGitAuthors };
