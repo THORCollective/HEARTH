@@ -17,11 +17,61 @@ concurrency:
   group: update-hunts-data
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  update-data:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      changed: ${{ steps.rebuild.outputs.changed }}
+      built_from: ${{ steps.rebuild.outputs.built_from }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          # Full history so rebuild_hunts_data.py can read each hunt's
+          # original git creation date for the activity feed.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: pip install --require-hashes -r requirements-data.lock
+
+      - name: Rebuild hunt data
+        id: rebuild
+        run: |
+          python scripts/rebuild_hunts_data.py
+          echo "built_from=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- hunts-data.js public/hunts-data.json public/actor-mentions.json; then
+            echo "Generated files already match the hunt sources — nothing to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.rebuild.outputs.changed == 'true'
+        with:
+          name: hunt-data
+          path: |
+            public/hunts-data.json
+            public/actor-mentions.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the token that can push to main, so it installs nothing and takes only
+  # JSON from the build.
+  push:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
     steps:
       # Pushes to main need the hearth bot app: the "Require approval" ruleset
       # lets it bypass, but not GITHUB_TOKEN. Its pushes also trigger workflows.
@@ -33,62 +83,62 @@ jobs:
           private-key: ${{ secrets.HEARTH_BOT_PRIVATE_KEY }}
           permission-contents: write
       - name: Check out repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          token: ${{ steps.bot-token.outputs.token }}
-          # Full history so rebuild_hunts_data.py can read each hunt's
-          # original git creation date for the activity feed.
+          ref: main
           fetch-depth: 0
+          token: ${{ steps.bot-token.outputs.token }}
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          python-version: "3.x"
+          name: hunt-data
+          path: ${{ runner.temp }}/in
 
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Rebuild hunt data and push
-        id: rebuild
+      - name: Commit and push
+        env:
+          BUILT_FROM: ${{ needs.build.outputs.built_from }}
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
 
-          GENERATED="hunts-data.js public/hunts-data.json public/actor-mentions.json"
+          hunts="$RUNNER_TEMP/in/hunts-data.json"
+          mentions="$RUNNER_TEMP/in/actor-mentions.json"
+          jq -es 'length == 1 and (.[0] | type == "array")' "$hunts" > /dev/null
+          jq -es 'length == 1 and (.[0] | type == "object")' "$mentions" > /dev/null
 
-          # These three files are DERIVED from the hunt markdown. On a push race the
-          # correct resolution is to rebuild them on the new tip, never to merge or
-          # rebase them — a generated commit conflicts on any byte that differs
-          # between two runs, and git cannot know that regenerating is the answer.
-          #
-          # The previous version rebased instead, and it could not work: an earlier
-          # actor-mentions.json carried a `generated_at` timestamp, so two rebuilds
-          # ALWAYS differed on that line and the rebase ALWAYS conflicted. On
-          # 2026-09-21 two PRs merged 13s apart, this job died on exactly that
-          # conflict, and main kept a stale index while the run reported green under
-          # a display name shared with .github/workflows/update-hunt-database.yml.
-          # That timestamp is gone now; this loop covers the genuine case that
-          # remains — two merges whose hunt content really does differ.
+          # These files are DERIVED from the hunt markdown, so they are never merged
+          # or rebased. If main moved without touching a hunt, they are still right
+          # and go on the new tip. If a hunt changed, that push queued a newer run of
+          # this workflow, which rebuilds from it.
           for attempt in 1 2 3 4 5; do
-            python3 scripts/rebuild_hunts_data.py
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            if ! git diff --quiet "$BUILT_FROM" HEAD -- 'Flames/*.md' 'Embers/*.md' 'Alchemy/*.md'; then
+              echo "::notice::Hunts changed since this build; the newer run will publish them."
+              exit 0
+            fi
 
-            if git diff --quiet -- $GENERATED; then
+            cp "$hunts" public/hunts-data.json
+            cp "$mentions" public/actor-mentions.json
+            # The same text rebuild_hunts_data.py writes.
+            {
+              echo "// Auto-generated hunt data from markdown files"
+              printf 'const HUNTS_DATA = '
+              cat "$hunts"
+              echo ";"
+            } > hunts-data.js
+            git add hunts-data.js public/hunts-data.json public/actor-mentions.json
+            if git diff --cached --quiet; then
               echo "Generated files already match the hunt sources — nothing to commit."
               exit 0
             fi
 
-            git add $GENERATED
             git commit -m "chore: Auto-update hunt database"
-
-            if git push; then
+            if git push origin HEAD:main; then
               echo "Pushed regenerated hunt data on attempt $attempt."
-              echo "pushed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-
-            echo "Push failed (attempt $attempt): main moved. Discarding this build and regenerating on the new tip."
-            git fetch origin main
-            git reset --hard FETCH_HEAD
+            echo "Push failed (attempt $attempt): main moved."
             sleep 2
           done
           echo "::error::Failed to push hunt data after 5 attempts"

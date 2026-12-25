@@ -4,33 +4,28 @@ on:
   issues:
     types: [labeled]
 
+# create_hunt_draft installs packages and reads the submission, so it gets no
+# token that can push. publish holds that token and installs nothing.
 jobs:
   create_hunt_draft:
     if: github.event.label.name == 'submission'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
     steps:
       - name: "Checkout Repo"
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: "Setup Git Branch"
-        run: |
-          git checkout -b draft/issue-${{ github.event.issue.number }}
+          persist-credentials: false
 
       - name: "Set up Python 3"
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.13'
 
       - name: "Install dependencies"
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install --require-hashes -r requirements.lock
 
       - name: "Run HEARTH manual processor"
         id: generate_draft_file
@@ -53,14 +48,52 @@ jobs:
           HUNT_FILE: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
         run: python scripts/backfill_data_sources.py --files "$HUNT_FILE"
 
+      - name: "Hand the draft to the publish job"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: draft
+          path: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: create_hunt_draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: "Checkout Repo"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "Setup Git Branch"
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: git checkout -b "draft/issue-$ISSUE_NUMBER"
+
+      - name: "Download the draft"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: draft
+          path: ${{ runner.temp }}/draft
+
+      - name: "Add the draft"
+        id: accept
+        run: .github/scripts/accept_draft.sh "$RUNNER_TEMP/draft"
+
       - name: "Commit and push generated hunt"
+        env:
+          HEARTH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           git config --global user.name 'hearthbot'
           git config --global user.email 'hearthbot@users.noreply.github.com'
-          git add Incoming/
-          git commit -m "feat(draft): Create hunt from submission form in issue #${{ github.event.issue.number }}"
-          git remote set-url origin https://x-access-token:${{ secrets.HEARTH_TOKEN }}@github.com/${{ github.repository }}
-          git push --set-upstream origin draft/issue-${{ github.event.issue.number }}
+          git commit -m "feat(draft): Create hunt from submission form in issue #$ISSUE_NUMBER"
+          git remote set-url origin "https://x-access-token:${HEARTH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git push --set-upstream origin "draft/issue-$ISSUE_NUMBER"
 
       - name: "Comment on issue with draft link"
         env:
@@ -71,7 +104,7 @@ jobs:
             ✅ A new hunt has been drafted from your submission. Thank you for contributing!
             
             Please review the formatted file here:
-            [**View Hunt Draft**](https://github.com/${{ github.repository }}/blob/draft/issue-${{ github.event.issue.number }}/${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }})
+            [**View Hunt Draft**](https://github.com/${{ github.repository }}/blob/draft/issue-${{ github.event.issue.number }}/${{ steps.accept.outputs.hunt_file }})
             
             If it looks good, add the `approved` label. 
         run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -

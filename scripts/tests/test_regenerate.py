@@ -15,7 +15,7 @@ _STEPS = {
     step["name"]: step
     for step in yaml.safe_load(
         (_ROOT / ".github/workflows/issue-generate-hunts.yml").read_text("utf-8")
-    )["jobs"]["generate_draft"]["steps"]
+    )["jobs"]["publish"]["steps"]
 }
 _REPLY = """Threat actors are creating app passwords on phished accounts.
 
