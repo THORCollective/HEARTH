@@ -45,4 +45,8 @@ jobs:
             cp scripts/check_hunt_injection.py "$RUNNER_TEMP/check.py"
             echo "::warning::Check not on $BASE_REF yet; using this PR's copy"
           fi
+          # The check decodes frontmatter with the same library as the indexer.
+          # Its pinned version comes from the base branch too.
+          git show "$BASE_REF:requirements-data.lock" > "$RUNNER_TEMP/requirements.lock"
+          pip install --quiet --require-hashes -r "$RUNNER_TEMP/requirements.lock"
           python -I "$RUNNER_TEMP/check.py"

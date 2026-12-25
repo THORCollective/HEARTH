@@ -48,6 +48,45 @@ describe("cleanText", () => {
     );
   });
 
+  it("covers invisible code points beyond the common zero-width ones", () => {
+    // One from each range: joiner, fillers, vowel signs, Mongolian selectors,
+    // separators, deprecated format controls, blank braille, annotation marks,
+    // hieroglyph, shorthand and musical controls.
+    for (const cp of [
+      0x034f, 0x115f, 0x1160, 0x17b4, 0x180b, 0x180f, 0x2028, 0x2029, 0x2065,
+      0x206a, 0x2800, 0x3164, 0xffa0, 0xfff0, 0xfff9, 0x13430, 0x1bca0, 0x1d173,
+    ]) {
+      const hex = cp.toString(16).toUpperCase().padStart(4, "0");
+      expect(cleanText(`a${String.fromCodePoint(cp)}b`)).toBe(`a<U+${hex}>b`);
+    }
+  });
+
+  it("replaces every variation selector that isn't part of an emoji", () => {
+    const marker = "[hidden characters removed]";
+    const all = String.fromCodePoint(
+      ...Array.from({ length: 16 }, (_, i) => 0xfe00 + i),
+    );
+    expect(cleanText(`title${all}`)).toBe(`title${marker}`);
+    expect(cleanText("a\uFE0F")).toBe(`a${marker}`);
+    // Only the first selector after an emoji is part of it.
+    expect(cleanText("\u2764\uFE0F\uFE0F\uFE01")).toBe(`\u2764\uFE0F${marker}`);
+    expect(cleanText(`x${String.fromCodePoint(0xe0080, 0xe0fff)}`)).toBe(
+      `x${marker}`,
+    );
+  });
+
+  it("keeps emoji sequences whole", () => {
+    for (const ok of [
+      "\u2764\uFE0F",
+      "1\uFE0F\u20E3",
+      "\u{1F469}\u{1F3FD}\u200D\u{1F4BB}",
+      "\u{1F3F3}\uFE0F\u200D\u{1F308}",
+      "\u{1F1FA}\u{1F1F8}",
+    ])
+      expect(cleanText(ok)).toBe(ok);
+    expect(cleanText("a\u200Db")).toBe("a<U+200D>b");
+  });
+
   it("keeps ordinary text, whitespace, accents and emoji unchanged", () => {
     const ok = "Café ✅ 🔥\tcolumn\r\nnext line — “quoted” ∑ 日本語 ❤️";
     expect(cleanText(ok)).toBe(ok);

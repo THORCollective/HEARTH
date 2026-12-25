@@ -53,7 +53,7 @@ Hunt IDs get allocated across concurrent PRs, so collisions are caught rather th
 | `backfill_data_sources.py`  | Labels hunts with `data_source_categories`; `--check` fails on unlabelled hunts.  | drafting workflows, `validate-hunt-schema.yml`     |
 | `validate_hunts.py`         | Replays the Sigma rules in `validation/` against recorded attack data.            | `validate-hunt-schema.yml`                         |
 | `auto_validate.py`          | Drafts and replays validation rules for hunts that have none.                     | `auto-validate-hunts.yml`                          |
-| `check_hunt_injection.py`   | Flags prompt-injection-like text in changed hunt files.                           | `hunt-injection-check.yml`                         |
+| `check_hunt_injection.py`   | Flags hidden or prompt-injection-like text in changed hunt files.                  | `hunt-injection-check.yml`                         |
 | `migrate_to_frontmatter.py` | One-off migration from the legacy 6-cell table format to frontmatter. Idempotent. | manual (other scripts import its `SKIP_FILENAMES`) |
 
 `migrate_to_frontmatter.py` takes flags:
