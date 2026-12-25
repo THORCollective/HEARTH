@@ -99,47 +99,7 @@ jobs:
         uses: actions/github-script@v6
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const { data: issue } = await github.rest.issues.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const issueAuthor = issue.user.login;
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-
-            // Helper to check if user is admin/maintainer
-            async function isAdminOrMaintainer(username) {
-              try {
-                const { data: membership } = await github.rest.repos.getCollaboratorPermissionLevel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  username,
-                });
-                return ['admin', 'maintain'].includes(membership.permission);
-              } catch {
-                return false;
-              }
-            }
-
-            let feedback = '';
-            for (let i = comments.length - 1; i >= 0; i--) {
-              const comment = comments[i];
-              if (comment.user.login === issueAuthor) {
-                feedback = comment.body;
-                break;
-              }
-              if (await isAdminOrMaintainer(comment.user.login)) {
-                feedback = comment.body;
-                break;
-              }
-            }
-            core.setOutput('feedback', feedback);
+          script: await require('./.github/scripts/reviewer_feedback.cjs')({ github, context, core })
 
   generate_draft:
     needs: prepare
