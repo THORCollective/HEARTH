@@ -48,8 +48,10 @@ def _follow(session, url, **kwargs):
         location = response.headers.get('location')
         if not (response.is_redirect and location):
             return _read_limited(response)
-        url = requests.compat.urljoin(response.url, location)
         response.close()
+        # Use a new connection for the next hop: the server may be closing this one.
+        session.get_adapter(url).close()
+        url = requests.compat.urljoin(response.url, location)
     raise requests.exceptions.TooManyRedirects(f"Exceeded {MAX_REDIRECTS} redirects")
 
 
