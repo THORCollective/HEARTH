@@ -12,6 +12,7 @@ permissions:
 jobs:
   update-leaderboard:
     runs-on: ubuntu-latest
+    environment: hearth-main
     steps:
       # Pushes to main need the hearth bot app: the "Require approval" ruleset
       # lets it bypass, but not GITHUB_TOKEN. Its pushes also trigger workflows.

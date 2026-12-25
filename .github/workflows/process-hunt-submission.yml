@@ -34,6 +34,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 20
     # One paid run at a time per issue.
     concurrency:
@@ -88,6 +89,7 @@ jobs:
   publish:
     needs: create_hunt_draft
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 10
     permissions:
       contents: read

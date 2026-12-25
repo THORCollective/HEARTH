@@ -13,6 +13,7 @@ jobs:
       github.event.label.name == 'regenerate' ||
       (github.event.label.name == 'run-draft' && contains(github.event.issue.labels.*.name, 'intel-submission'))
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 5
     permissions:
       contents: write # reading a commenter's permission level needs push access
@@ -144,6 +145,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.run == 'true'
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 30
     # One paid run at a time per issue.
     concurrency:
@@ -400,6 +402,7 @@ jobs:
   publish:
     needs: [prepare, generate_draft]
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 10
     permissions:
       contents: read
