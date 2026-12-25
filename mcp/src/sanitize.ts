@@ -5,16 +5,37 @@
  * filenames) still reads correctly, but nothing is invisible to the reader.
  */
 
-// Invisible or layout-changing characters: C0/C1 controls (except tab, LF,
-// CR), soft hyphen, Arabic letter mark, Mongolian vowel separator,
-// zero-width and directional marks, bidi embeddings/overrides/isolates, word
-// joiner and invisible operators, and the BOM.
+// Characters that draw nothing or change layout. Keep in step with HIDDEN in
+// scripts/check_hunt_injection.py, which flags the same ones in pull requests:
+// C0/C1 controls (except tab, LF, CR), line/paragraph separators, Unicode's
+// Default_Ignorable_Code_Point set (zero-width and bidi controls, fillers, ...),
+// interlinear annotation marks, the blank braille cell, and Egyptian
+// hieroglyph format controls.
 const INVISIBLE =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
+  "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u034F\\u061C" +
+  "\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B-\\u200F\\u2028-\\u202E" +
+  "\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB" +
+  "\\u{13430}-\\u{1343F}\\u{1BCA0}-\\u{1BCA3}\\u{1D173}-\\u{1D17A}]";
 
-// Unicode tag characters and variation selectors supplement can spell out
-// whole hidden sentences ("ASCII smuggling"). Runs are replaced, not shown.
-const SMUGGLED = /[\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]+/gu;
+// Variation selectors and Unicode tag characters can spell out whole hidden
+// sentences ("ASCII smuggling"). Runs are replaced, not shown.
+const SMUGGLED = "[\\uFE00-\\uFE0F\\u{E0000}-\\u{E0FFF}]+";
+
+// Emoji legitimately contain a few of those: one presentation selector after a
+// symbol, joiners between symbols, and keycaps. Everything in the symbol
+// blocks is itself visible.
+const SYMBOL =
+  "[\\u00A9\\u00AE\\u203C\\u2049\\u2122\\u2139\\u2190-\\u21FF\\u2300-\\u23FF" +
+  "\\u2460-\\u24FF\\u25A0-\\u27BF\\u2900-\\u297F\\u2B00-\\u2BFF\\u3030\\u303D" +
+  "\\u3297\\u3299\\u{1F000}-\\u{1FAFF}]";
+const EMOJI_UNIT = `${SYMBOL}(?:[\\uFE0E\\uFE0F]|[\\u{1F3FB}-\\u{1F3FF}])?`;
+const EMOJI = `${EMOJI_UNIT}(?:\\u200D${EMOJI_UNIT})*|[0-9#*]\\uFE0F\\u20E3`;
+
+// Emoji come first, so their own characters are consumed before the rest match.
+const CLEAN = new RegExp(
+  `(?<emoji>${EMOJI})|(?<smuggled>${SMUGGLED})|${INVISIBLE}`,
+  "gu",
+);
 
 export const SHORT_MAX = 2_000;
 export const LONG_MAX = 20_000;
@@ -34,10 +55,11 @@ function codepoint(c: string): string {
 }
 
 export function cleanText(text: string, max: number = SHORT_MAX): string {
-  const visible = text
-    .normalize("NFC")
-    .replace(SMUGGLED, "[hidden characters removed]")
-    .replace(INVISIBLE, codepoint);
+  const visible = text.normalize("NFC").replace(CLEAN, (c, ...args) => {
+    const { emoji, smuggled } = args.at(-1) as Record<string, string | undefined>;
+    if (emoji) return c;
+    return smuggled ? "[hidden characters removed]" : codepoint(c);
+  });
   const chars = [...visible];
   return chars.length > max
     ? chars.slice(0, max).join("") + " …[truncated]"
