@@ -4,24 +4,20 @@ on:
   issues:
     types: [labeled]
 
+# generate_draft installs packages and reads the submission, so it gets no token
+# that can push. The jobs around it hold those tokens and install nothing.
 jobs:
-  generate_draft:
+  prepare:
     if: >-
       github.event.label.name == 'intel-submission' || github.event.label.name == 'regenerate'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # reading a commenter's permission level needs push access
       issues: write
-      pull-requests: write
+    outputs:
+      attempt_number: ${{ steps.next_attempt.outputs.attempt_number }}
+      feedback: ${{ steps.feedback.outputs.feedback }}
     steps:
-      - name: "Checkout Repo"
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Fetch all history for all branches and tags
-          # Don't leave GITHUB_TOKEN in .git/config, where any later step that
-          # handles issue content could read it. The push step sets its own URL.
-          persist-credentials: false
-
       - name: "Check Regeneration Count"
         id: check_regen
         if: github.event.label.name == 'regenerate'
@@ -81,16 +77,79 @@ jobs:
             # For first generation, this is attempt 1
             echo "attempt_number=1" >> $GITHUB_OUTPUT
           fi
-      
+
+      - name: "Get latest feedback comment from author or admin"
+        id: feedback
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { data: issue } = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const issueAuthor = issue.user.login;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            // Helper to check if user is admin/maintainer
+            async function isAdminOrMaintainer(username) {
+              try {
+                const { data: membership } = await github.rest.repos.getCollaboratorPermissionLevel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  username,
+                });
+                return ['admin', 'maintain'].includes(membership.permission);
+              } catch {
+                return false;
+              }
+            }
+
+            let feedback = '';
+            for (let i = comments.length - 1; i >= 0; i--) {
+              const comment = comments[i];
+              if (comment.user.login === issueAuthor) {
+                feedback = comment.body;
+                break;
+              }
+              if (await isAdminOrMaintainer(comment.user.login)) {
+                feedback = comment.body;
+                break;
+              }
+            }
+            core.setOutput('feedback', feedback);
+
+  generate_draft:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      hypothesis: ${{ steps.generate_draft_file.outputs.HYPOTHESIS }}
+      duplicate_analysis: ${{ steps.generate_draft_file.outputs.DUPLICATE_ANALYSIS }}
+    steps:
+      - name: "Checkout Repo"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Fetch all history for all branches and tags
+          # Don't leave GITHUB_TOKEN in .git/config, where any later step that
+          # handles issue content could read it.
+          persist-credentials: false
+
       - name: "Set up Python 3"
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.13'
 
       - name: "Install Python dependencies"
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install --require-hashes -r requirements.lock
 
       - name: "Install Playwright browser"
         run: python -m playwright install --with-deps chromium
@@ -100,14 +159,6 @@ jobs:
           mkdir -p data
           curl -s -o data/enterprise-attack.json https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
           echo "✅ Downloaded MITRE ATT&CK Enterprise data ($(du -h data/enterprise-attack.json | cut -f1))"
-
-      # A regeneration also starts from main, not from the old draft branch: that
-      # branch holds the scripts as they were when the draft was first made.
-      # The push below replaces the old draft.
-      - name: "Setup Git Branch"
-        env:
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: git checkout -b "draft/issue-$ISSUE_NUMBER"
 
       - name: "Parse Issue Body"
         id: parse_issue
@@ -293,53 +344,6 @@ jobs:
             💡 **Tip:** For Medium articles, make sure to copy the entire article including all sections. The workflow will automatically detect and use your pasted content!
         run: printf '%s' "$COMMENT_BODY" | gh issue comment "$ISSUE_NUMBER" --body-file -
 
-      - name: "Get latest feedback comment from author or admin"
-        id: feedback
-        uses: actions/github-script@v6
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const { data: issue } = await github.rest.issues.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const issueAuthor = issue.user.login;
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-
-            // Helper to check if user is admin/maintainer
-            async function isAdminOrMaintainer(username) {
-              try {
-                const { data: membership } = await github.rest.repos.getCollaboratorPermissionLevel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  username,
-                });
-                return ['admin', 'maintain'].includes(membership.permission);
-              } catch {
-                return false;
-              }
-            }
-
-            let feedback = '';
-            for (let i = comments.length - 1; i >= 0; i--) {
-              const comment = comments[i];
-              if (comment.user.login === issueAuthor) {
-                feedback = comment.body;
-                break;
-              }
-              if (await isAdminOrMaintainer(comment.user.login)) {
-                feedback = comment.body;
-                break;
-              }
-            }
-            core.setOutput('feedback', feedback);
-
       - name: "Run HEARTH draft generator"
         id: generate_draft_file
         env:
@@ -351,7 +355,7 @@ jobs:
           REGENERATE: ${{ github.event.label.name == 'regenerate' }}
           SUBMITTER_NAME: ${{ steps.parse_issue.outputs.submitter_name }}
           PROFILE_LINK: ${{ steps.parse_issue.outputs.profile_link }}
-          FEEDBACK: ${{ steps.feedback.outputs.feedback }}
+          FEEDBACK: ${{ needs.prepare.outputs.feedback }}
         run: python scripts/generate_from_cti.py
 
       # Label the new draft with data_source_categories (LPR-473). Fails the
@@ -364,6 +368,45 @@ jobs:
           HUNT_FILE: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
         run: python scripts/backfill_data_sources.py --files "$HUNT_FILE"
 
+      - name: "Hand the draft to the publish job"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: draft
+          path: ${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [prepare, generate_draft]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: "Checkout Repo"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A regeneration also starts from main, not from the old draft branch: that
+      # branch holds the scripts as they were when the draft was first made.
+      # The push below replaces the old draft.
+      - name: "Setup Git Branch"
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: git checkout -b "draft/issue-$ISSUE_NUMBER"
+
+      - name: "Download the draft"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: draft
+          path: ${{ runner.temp }}/draft
+
+      - name: "Add the draft"
+        id: accept
+        run: .github/scripts/accept_draft.sh "$RUNNER_TEMP/draft"
+
       - name: "Commit and push generated hunt"
         env:
           HEARTH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
@@ -371,7 +414,6 @@ jobs:
         run: |
           git config --global user.name 'hearthbot'
           git config --global user.email 'hearthbot@users.noreply.github.com'
-          git add Incoming/ Flames/*.md
           git commit -m "feat(draft): Update hunt from issue #$ISSUE_NUMBER"
           git remote set-url origin "https://x-access-token:${HEARTH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
           # Draft branches are disposable: a fresh submission or a regeneration
@@ -386,20 +428,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           COMMENT_BODY: |
-            ${{ github.event.label.name == 'regenerate' && format('♻️ A new version of the hunt has been drafted! (Attempt {0}/5)', steps.next_attempt.outputs.attempt_number) || format('✅ A new hunt has been drafted from your submission! (Attempt {0}/5)', steps.next_attempt.outputs.attempt_number) }}
+            ${{ github.event.label.name == 'regenerate' && format('♻️ A new version of the hunt has been drafted! (Attempt {0}/5)', needs.prepare.outputs.attempt_number) || format('✅ A new hunt has been drafted from your submission! (Attempt {0}/5)', needs.prepare.outputs.attempt_number) }}
             
-            **Hypothesis:** ${{ steps.generate_draft_file.outputs.HYPOTHESIS }}
+            **Hypothesis:** ${{ needs.generate_draft.outputs.hypothesis }}
             
             Please review the updated file here:
-            [**View Hunt Draft**](https://github.com/${{ github.repository }}/blob/draft/issue-${{ github.event.issue.number }}/${{ steps.generate_draft_file.outputs.HUNT_FILE_PATH }})
+            [**View Hunt Draft**](https://github.com/${{ github.repository }}/blob/draft/issue-${{ github.event.issue.number }}/${{ steps.accept.outputs.hunt_file }})
 
             ---
-            ${{ steps.generate_draft_file.outputs.DUPLICATE_ANALYSIS && format('
+            ${{ needs.generate_draft.outputs.duplicate_analysis && format('
 
             **🔍 Duplicate Detection Results:**
             {0}
 
-            ---', steps.generate_draft_file.outputs.DUPLICATE_ANALYSIS) || '' }}
+            ---', needs.generate_draft.outputs.duplicate_analysis) || '' }}
 
             If you want to regenerate, **please leave a comment on this issue with your feedback or what you'd like changed, then add the `regenerate` label**.
             

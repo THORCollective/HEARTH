@@ -85,6 +85,9 @@ pip install -r requirements.txt
 python -m pytest scripts/tests -q
 ```
 
+The workflows install `requirements.lock` or `requirements-data.lock` instead. After
+changing `requirements.txt` or `requirements-data.in`, run `scripts/lock_requirements.sh`.
+
 70 tests, roughly a second. `pythonpath = ["."]` in `pyproject.toml` makes `scripts.*` importable from the repo root, so run pytest from there. The `fixtures_dir` fixture in `conftest.py` points at `scripts/tests/fixtures/`.
 
 CI runs this suite on every pull request. `validate-hunt-schema.yml` deliberately carries no path filter — so it can serve as a required status check — and runs the collision check, per-file schema validation, and then `pytest scripts/tests/ -v`.

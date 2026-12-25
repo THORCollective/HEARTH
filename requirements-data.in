@@ -1,0 +1,4 @@
+# What the hunt data workflows import: a small subset of requirements.txt.
+# Keep the pins the same in both files (scripts/tests/test_locked_requirements.py).
+python-frontmatter==1.1.0
+jsonschema==4.23.0

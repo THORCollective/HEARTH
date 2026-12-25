@@ -64,7 +64,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.gate.outputs.open == '0'
-        run: pip install -r requirements.txt
+        run: pip install --require-hashes -r requirements.lock
 
       - name: Cache attack recordings
         if: steps.gate.outputs.open == '0'
