@@ -98,34 +98,13 @@ jobs:
           curl -s -o data/enterprise-attack.json https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
           echo "✅ Downloaded MITRE ATT&CK Enterprise data ($(du -h data/enterprise-attack.json | cut -f1))"
 
+      # A regeneration also starts from main, not from the old draft branch: that
+      # branch holds the scripts as they were when the draft was first made.
+      # The push below replaces the old draft.
       - name: "Setup Git Branch"
         env:
-          LABEL_NAME: ${{ github.event.label.name }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: |
-          if [ "$LABEL_NAME" == "regenerate" ]; then
-            git checkout "draft/issue-$ISSUE_NUMBER"
-          else
-            git checkout -b "draft/issue-$ISSUE_NUMBER"
-          fi
-      
-      - name: "Find existing hunt file if regenerating"
-        id: find_hunt
-        if: github.event.label.name == 'regenerate'
-        env:
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: |
-          # Find the hunt file added by a previous attempt on THIS draft branch.
-          # A bare glob is wrong twice over: Flames/H-*.md never matches (files
-          # are HNNN.md, not H-NNN.md), and Flames/H*.md would match every hunt
-          # already on main and overwrite a production file.
-          HUNT_FILE=$(git diff --name-only origin/main...HEAD -- 'Flames/H*.md' | head -n 1)
-          if [ -z "$HUNT_FILE" ]; then
-            echo "::error::Regeneration requested but no hunt file was found on draft/issue-$ISSUE_NUMBER."
-            exit 1
-          fi
-          echo "Regenerating existing hunt file: $HUNT_FILE"
-          echo "hunt_file_path=$HUNT_FILE" >> $GITHUB_OUTPUT
+        run: git checkout -b "draft/issue-$ISSUE_NUMBER"
 
       - name: "Parse Issue Body"
         id: parse_issue
@@ -365,7 +344,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-6' }}
           CTI_SOURCE_URL: ${{ steps.parse_issue.outputs.source_url }}
-          EXISTING_HUNT_FILE: ${{ steps.find_hunt.outputs.hunt_file_path }}
+          REGENERATE: ${{ github.event.label.name == 'regenerate' }}
           SUBMITTER_NAME: ${{ steps.parse_issue.outputs.submitter_name }}
           PROFILE_LINK: ${{ steps.parse_issue.outputs.profile_link }}
           FEEDBACK: ${{ steps.feedback.outputs.feedback }}
@@ -384,7 +363,6 @@ jobs:
       - name: "Commit and push generated hunt"
         env:
           HEARTH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
-          LABEL_NAME: ${{ github.event.label.name }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           git config --global user.name 'hearthbot'
@@ -396,11 +374,7 @@ jobs:
           # fully replaces any existing draft for the issue, so force-push in both
           # cases. Otherwise re-triggering an issue that already has a draft branch
           # fails with a non-fast-forward push rejection (issue #313).
-          if [ "$LABEL_NAME" == "regenerate" ]; then
-            git push --force
-          else
-            git push --force --set-upstream origin "draft/issue-$ISSUE_NUMBER"
-          fi
+          git push --force --set-upstream origin "draft/issue-$ISSUE_NUMBER"
 
       - name: "Comment on issue with draft link"
         uses: peter-evans/create-or-update-comment@v4

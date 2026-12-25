@@ -502,17 +502,10 @@ def read_file_content(file_path):
 
 
 if __name__ == "__main__":
-    existing_hunt_path = os.getenv("EXISTING_HUNT_FILE")
-    is_regeneration = bool(existing_hunt_path)
-
-    if existing_hunt_path:
-        out_md_path = Path(existing_hunt_path)
-        hunt_id = out_md_path.stem
-        print(f"🔄 Regenerating hunt for {hunt_id} at {out_md_path}")
+    is_regeneration = os.getenv("REGENERATE", "").lower() == "true"
+    if is_regeneration:
+        print("🔄 Generating a new version of the hunt draft")
     else:
-        # No ID and no path yet: both are settled once the draft is rendered.
-        hunt_id = None
-        out_md_path = None
         print("🌱 Generating new hunt draft (ID assigned at merge)")
 
     cti_source_url = os.getenv("CTI_SOURCE_URL")
@@ -564,35 +557,26 @@ if __name__ == "__main__":
                 hypothesis = hypothesis.lstrip("#").strip()
 
             # 4. Construct the final content.
-            #    A regeneration keeps its existing ID and file; a new hunt is
-            #    written as an ID-less draft, because an ID chosen now is
-            #    chosen against a main that keeps moving while the PR is open
-            #    (which is how two PRs came to claim H294). assign_hunt_ids.py
-            #    mints it at merge instead.
-            if is_regeneration:
-                final_content = f"# {hunt_id}\n\n"
-                final_content += cleaned_body.replace(
-                    "| [Leave blank] |", f"| {hunt_id}    |"
-                )
-            else:
-                filename, final_content = draft_from_legacy_markdown(
-                    cleaned_body, "Flames"
-                )
-                incoming = Path("Incoming")
-                incoming.mkdir(exist_ok=True)
-                out_md_path = incoming / filename
+            #    The hunt is written as an ID-less draft, because an ID chosen
+            #    now is chosen against a main that keeps moving while the PR is
+            #    open (which is how two PRs came to claim H294).
+            #    assign_hunt_ids.py mints it at merge instead.
+            filename, final_content = draft_from_legacy_markdown(
+                cleaned_body, "Flames"
+            )
+            incoming = Path("Incoming")
+            incoming.mkdir(exist_ok=True)
+            out_md_path = incoming / filename
 
             # 5. Save the hunt file
             with open(out_md_path, "w") as f:
                 f.write(final_content)
-            print(f"✅ Successfully wrote {'hunt' if is_regeneration else 'draft'} to {out_md_path}")
+            print(f"✅ Successfully wrote draft to {out_md_path}")
 
             # 6. Set the output for the GitHub Action
             if "GITHUB_OUTPUT" in os.environ:
                 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                     print(f"HUNT_FILE_PATH={out_md_path}", file=f)
-                    if is_regeneration:
-                        print(f"HUNT_ID={hunt_id}", file=f)
                     print("HYPOTHESIS<<EOF", file=f)
                     print(hypothesis, file=f)
                     print("EOF", file=f)
