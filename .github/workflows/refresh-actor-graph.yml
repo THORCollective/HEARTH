@@ -27,6 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    environment: hearth-main
     permissions:
       contents: write
 

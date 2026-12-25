@@ -31,6 +31,7 @@ jobs:
     # The PR targets main, so only run from main's code.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 45
     permissions:
       contents: read
@@ -111,6 +112,7 @@ jobs:
     needs: validate
     if: needs.validate.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 10
     permissions:
       contents: read

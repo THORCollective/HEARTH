@@ -11,6 +11,7 @@ jobs:
       group: hunt-id-reassign
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    environment: hearth-main
     permissions:
       contents: write
       pull-requests: write
@@ -34,17 +35,25 @@ jobs:
         id: reassign
         env:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: python scripts/reassign_hunt_id.py
+        run: |
+          # Use main's copy of the script; the draft branch only supplies the hunt.
+          mkdir -p "$RUNNER_TEMP/main"
+          git archive origin/main scripts | tar -x -C "$RUNNER_TEMP/main"
+          python "$RUNNER_TEMP/main/scripts/reassign_hunt_id.py"
 
       - name: "Commit and push reassigned hunt ID"
         if: steps.reassign.outputs.changed == 'true'
+        env:
+          HEARTH_TOKEN: ${{ secrets.HEARTH_TOKEN }}
+          HUNT_ID: ${{ steps.reassign.outputs.hunt_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           git config --global user.name 'hearthbot'
           git config --global user.email 'hearthbot@users.noreply.github.com'
           git add -A
-          git commit -m "fix(draft): reassign hunt id to ${{ steps.reassign.outputs.hunt_id }} (issue #${{ github.event.issue.number }})"
-          git remote set-url origin https://x-access-token:${{ secrets.HEARTH_TOKEN }}@github.com/${{ github.repository }}
-          git push origin HEAD:draft/issue-${{ github.event.issue.number }}
+          git commit -m "fix(draft): reassign hunt id to $HUNT_ID (issue #$ISSUE_NUMBER)"
+          git remote set-url origin "https://x-access-token:${HEARTH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git push origin "HEAD:draft/issue-$ISSUE_NUMBER"
 
       - name: "Remove 'needs-triage' label"
         if: success()

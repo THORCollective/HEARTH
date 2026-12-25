@@ -79,6 +79,7 @@ jobs:
     needs: assign
     if: needs.assign.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    environment: hearth-main
     timeout-minutes: 10
     permissions:
       contents: read
