@@ -28,6 +28,18 @@ DATA_SOURCE_CATEGORIES = (
     "macos",
     "appliance",
 )
+# Specific logs a hypothesis can rest on, finer than the categories above.
+REQUIRED_LOGS = (
+    "appliance",       # edge, VPN or firewall device logs
+    "http_request",    # web server or proxy logs with the URL, or page and script content
+    "dc_ticket",       # domain controller Kerberos ticket events (4768/4769)
+    "ldap_read",       # directory read auditing (1644, 4662, LDAP searches)
+    "dc_attr_change",  # directory attribute change auditing (5136)
+    "file_content",    # file bytes: magic bytes, header, entropy
+    "flow_bytes",      # byte counts per connection or flow (NetFlow, IPFIX, Zeek conn.log)
+    "sp_signin",       # Entra service principal and managed identity sign-ins
+    "graph_activity",  # Microsoft Graph activity logs (per-request URI, app id, time)
+)
 # Result of replaying the hunt's Sigma rule (validation/<ID>.yml) against
 # recorded attack data with scripts/validate_hunts.py. "validated": the rule
 # fired on a recording of the hunted behaviour and stayed silent on benign
@@ -101,6 +113,14 @@ HUNT_SCHEMA: dict = {
             "minItems": 1,
             "uniqueItems": True,
             "items": {"enum": list(DATA_SOURCE_CATEGORIES)},
+        },
+        # The specific log the hypothesis can't be tested without. Several
+        # entries are alternatives: any one of them is enough.
+        "required_logs_any": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": True,
+            "items": {"enum": list(REQUIRED_LOGS)},
         },
         "false_positive_notes": {"type": "string"},
         "detection_queries": {
