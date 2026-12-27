@@ -2,7 +2,7 @@
 
 The automation behind HEARTH: the CTI-to-hunt pipeline, the site data builders, and the hunt-ID integrity checks. Almost everything here runs from a GitHub Actions workflow rather than by hand — the "Run by" column tells you which one.
 
-Markdown files in `Flames/`, `Embers/`, and `Alchemy/` are the source of truth. Every artifact these scripts produce (`hunts-data.js`, `database/hunts.db`, everything in `public/`) is derived and safe to regenerate.
+Markdown files in `Flames/`, `Embers/`, and `Alchemy/` are the source of truth. Every artifact these scripts produce (`database/hunts.db`, everything in `public/`) is derived and safe to regenerate.
 
 ## Layout
 
@@ -67,11 +67,11 @@ The parser still accepts the legacy format and emits a `DeprecationWarning` for 
 
 ## Site data builders
 
-These regenerate the JSON and JS the GitHub Pages site reads. `build_hunt_database.py` accepts `--rebuild`, `--quiet`, and `--db-path`.
+These regenerate the JSON the GitHub Pages site reads. `build_hunt_database.py` accepts `--rebuild`, `--quiet`, and `--db-path`.
 
 | Script                      | Writes                                                    | Run by                     |
 | :-------------------------- | :-------------------------------------------------------- | :------------------------- |
-| `rebuild_hunts_data.py`     | `hunts-data.js`, `public/hunts-data.json`, actor mentions | `update-hunts.yml`         |
+| `rebuild_hunts_data.py`     | `public/hunts-data.json`, actor mentions                  | `update-hunts.yml`         |
 | `build_hunt_database.py`    | `database/hunts.db`                                       | `update-hunt-database.yml` |
 | `generate_leaderboard.py`   | `Keepers/Contributors.md`                                 | `update_leaderboard.yml`   |
 | `build_mitre_matrix.py`     | `public/mitre-matrix.json`                                | `refresh-actor-graph.yml`  |

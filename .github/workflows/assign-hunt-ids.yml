@@ -18,7 +18,7 @@ on:
 # Its own group, deliberately NOT shared with update-hunts / update-hunt-database.
 # A shared group would let a newer pending run cancel a pending assign run, and
 # an unassigned draft would sit unnoticed. Those jobs write only generated files
-# (hunts-data.js, database/hunts.db); this one writes Incoming/ and the category
+# (public/hunts-data.json, database/hunts.db); this one writes Incoming/ and the category
 # dirs, so the file sets are disjoint and each can land on top of the other.
 concurrency:
   group: hunt-id-assign
