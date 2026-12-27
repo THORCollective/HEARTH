@@ -149,15 +149,6 @@ def test_hunt_data_lands_on_a_main_that_moved_elsewhere(repo):
     assert repo.main_file("README.md") == "x"
 
 
-def test_hunts_data_js_matches_what_the_rebuild_script_writes(repo):
-    _data(repo, (_ROOT / "public/hunts-data.json").read_text("utf-8"))
-    repo.commit({"public/keep": ""})
-    assert repo.run(_DATA_PUSH, BUILT_FROM=repo.git("rev-parse", "HEAD"))[0] == 0
-    assert (repo.work / "hunts-data.js").read_bytes() == (
-        _ROOT / "hunts-data.js"
-    ).read_bytes()
-
-
 def test_stale_hunt_data_is_left_to_the_newer_run(repo):
     built = repo.git("rev-parse", "HEAD")
     tip = repo.commit({"Flames/H002.md": "two\n"})

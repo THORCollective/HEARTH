@@ -25,7 +25,6 @@ export default [
         URL: 'readonly',
         FormData: 'readonly',
         // Application globals
-        HUNTS_DATA: 'readonly',
         hearthApp: 'readonly',
         // Node.js globals
         process: 'readonly',
@@ -97,8 +96,7 @@ export default [
       'Kindling/',
       'Forge/',
       'Assets/',
-      '.github/',
-      'hunts-data.js'
+      '.github/'
     ]
   }
 ];

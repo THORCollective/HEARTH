@@ -49,7 +49,7 @@ jobs:
         run: |
           python scripts/rebuild_hunts_data.py
           echo "built_from=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if git diff --quiet -- hunts-data.js public/hunts-data.json public/actor-mentions.json; then
+          if git diff --quiet -- public/hunts-data.json public/actor-mentions.json; then
             echo "Generated files already match the hunt sources — nothing to commit."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -121,14 +121,7 @@ jobs:
 
             cp "$hunts" public/hunts-data.json
             cp "$mentions" public/actor-mentions.json
-            # The same text rebuild_hunts_data.py writes.
-            {
-              echo "// Auto-generated hunt data from markdown files"
-              printf 'const HUNTS_DATA = '
-              cat "$hunts"
-              echo ";"
-            } > hunts-data.js
-            git add hunts-data.js public/hunts-data.json public/actor-mentions.json
+            git add public/hunts-data.json public/actor-mentions.json
             if git diff --cached --quiet; then
               echo "Generated files already match the hunt sources — nothing to commit."
               exit 0

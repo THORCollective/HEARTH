@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone script to rebuild hunts-data.js from markdown files.
+Standalone script to rebuild public/hunts-data.json from markdown files.
 No external dependencies — pure stdlib.
 """
 
@@ -205,15 +205,6 @@ def main():
 
     all_hunts.sort(key=lambda x: x["id"])
 
-    # Write JS version
-    js_path = base / "hunts-data.js"
-    with open(js_path, "w", encoding="utf-8") as f:
-        f.write("// Auto-generated hunt data from markdown files\n")
-        f.write("const HUNTS_DATA = ")
-        json.dump(all_hunts, f, indent=2, ensure_ascii=False)
-        f.write(";\n")
-
-    # Write JSON version
     json_path = base / "public" / "hunts-data.json"
     json_path.parent.mkdir(exist_ok=True)
     with open(json_path, "w", encoding="utf-8") as f:
