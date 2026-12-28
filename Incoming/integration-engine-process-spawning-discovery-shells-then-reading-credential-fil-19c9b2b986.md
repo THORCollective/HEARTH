@@ -31,6 +31,9 @@ required_data_sources:
   - "Process creation events with parent image, command line, user and process GUID on integration engine hosts (Sysmon Event ID 1, Windows Security 4688 with command-line logging, Linux auditd execve, or EDR process events)"
   - "File-open telemetry on mirth.properties and service-account credential paths such as .ssh, .aws and PowerShell history (EDR file events, Windows Security 4663 with SACLs, or auditd read watches); auditing must already be in place before the activity"
   - "Mirth Connect, BridgeLink or Open Integration Engine server event log recording user, source IP address, and channel create or deploy events"
+data_source_categories:
+  - endpoint
+  - application
 false_positive_notes: |
   Legitimate channels may shell out to a converter, print or file-move utility, and the engine JVM reads mirth.properties itself at startup. Those show a fixed task binary acting on message files, or the java process as reader; they do not show an engine-spawned shell running identity discovery and then reading mirth.properties or SSH, AWS or PowerShell history.
 notes: |
