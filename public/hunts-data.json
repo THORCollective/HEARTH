@@ -31728,6 +31728,45 @@
     "created": "2026-12-28T13:32:09-06:00"
   },
   {
+    "id": "H617",
+    "category": "Flames",
+    "title": "Service principal searching other users' mailboxes for credential keywords via Graph",
+    "tactic": "Collection, Credential Access",
+    "notes": "Start: In Graph activity logs, keep app-only requests (empty `userId`, 2xx `responseStatusCode`) whose decoded `requestUri` runs `$search` against `/users/{id}/messages` for password, secret, VPN or key terms.\nLink: Group by `signInActivityId` and `appId`; require searches into two or more mailbox IDs, then later GETs of `/users/{id}/messages/{messageId}` with the same `appId` and mailbox ID. Try 60 minutes as a starting window.\nCheck: Join `signInActivityId` to `uniqueTokenIdentifier`; a newly added `servicePrincipalCredentialKeyId` or `MailItemsAccessed` rows strengthen it, a single mailbox weakens it. Rows prove requests succeeded, not that secrets existed.\nLimit: Graph activity logs need a diagnostic setting and omit bodies; `$search` results can carry message bodies inline, so no follow-up GET does not prove nothing was exposed. EWS and `/search/query` POSTs need separate review.\n",
+    "tags": [
+      "microsoft_graph",
+      "entra_id",
+      "service_principal",
+      "app_only_token",
+      "mailbox_search",
+      "credential_hunting",
+      "email_collection",
+      "third_party_integration",
+      "T1114.002",
+      "T1552"
+    ],
+    "techniques": [
+      "T1114.002",
+      "T1552"
+    ],
+    "severity": null,
+    "status": "current",
+    "related_hunt_ids": [],
+    "data_source_categories": [
+      "cloud",
+      "identity",
+      "email"
+    ],
+    "submitter": {
+      "name": "Joshua Strickland",
+      "link": "https://novasky.io"
+    },
+    "why": "- Secrets found in mail, such as VPN, API or admin passwords, give access that survives rotating the stolen app secret.\n- To find secrets the actor must search other users' mailboxes, whatever app, secret or source IP it uses next.\n- A lone search may be a test; searches across several mailboxes followed by fetches from those same mailboxes show targeted retrieval.",
+    "references": "- [Storm-3429 uses AOFs and targets Ivanti integration credentials for Microsoft Graph reconnaissance and mailbox access](https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/)\n- [Ivanti IT Service Management Security Incident](https://hub.ivanti.com/s/article/Ivanti-IT-Service-Management-Security-Incident?language=en_US)\n- [Access Microsoft Graph activity logs for tenant monitoring](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview)",
+    "file_path": "Flames/H617.md",
+    "created": "2026-12-28T14:36:10-05:00"
+  },
+  {
     "id": "M001",
     "category": "Alchemy",
     "title": "A machine learning model can detect anomalies in user login patterns that indicate compromised accounts.",
