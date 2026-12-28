@@ -26,6 +26,10 @@ required_data_sources:
   - "Entra ID service principal sign-in logs, for the unique token identifier, source IP address and credential key ID"
   - "Entra ID audit logs for credential additions to applications and service principals (strengthening evidence)"
   - "Microsoft Purview audit MailItemsAccessed events for application access (Audit Premium; strengthening evidence)"
+data_source_categories:
+  - cloud
+  - identity
+  - email
 false_positive_notes: |
   Closest benign: a helpdesk connector polling its support mailbox, or a backup or eDiscovery app reading many mailboxes. Connectors stay on one mailbox using `$filter` or delta queries; backup apps page all items without `$search`. The difference is credential-term `$search` across several users' mailboxes from one token, then single-message GETs into those same mailboxes.
 notes: |
