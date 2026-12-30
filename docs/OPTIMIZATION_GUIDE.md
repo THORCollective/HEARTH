@@ -335,40 +335,7 @@ AI_PROVIDER=claude python scripts/generate_from_cti.py
 
 ## Future Optimization Opportunities
 
-### 3. MITRE ATT&CK Static Data
-
-**Status**: Not yet implemented
-
-**Priority**: ⭐⭐⭐ (Medium - Nice to have)
-
-**Problem**: Tactic extraction uses keyword matching with ~85% accuracy.
-
-**Solution**: Include MITRE ATT&CK framework data statically in repo.
-
-**Benefits**:
-- More accurate technique → tactic mapping
-- Better technique descriptions for AI context
-- No external API dependencies
-- Faster lookups (local data)
-
-**Implementation**:
-```bash
-# Download MITRE ATT&CK data
-curl -o data/mitre-attack.json https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
-
-# Update duplicate_detection.py to use local data
-python scripts/update_mitre_data.py
-```
-
-**Estimated Effort**: 2-4 hours
-
-**Estimated Savings**:
-- Improved accuracy (85% → 98%)
-- Reduced AI hallucinations on technique classification
-
----
-
-### 4. Embedding-Based Similarity Search
+### 3. Embedding-Based Similarity Search
 
 **Status**: Not yet implemented
 
@@ -394,7 +361,7 @@ python scripts/update_mitre_data.py
 
 ---
 
-### 5. Incremental CTI Processing
+### 4. Incremental CTI Processing
 
 **Status**: Not yet implemented
 
