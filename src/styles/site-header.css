@@ -1,0 +1,134 @@
+/* The top bar, the same on every page. Markup: src/lib/site-header.ts.
+   Everything it inherits is set here, because the pages' own type settings differ. */
+.site-bar {
+  --bar: oklch(0.16 0.020 300);
+  --raise: oklch(0.20 0.024 300);
+  --pick: oklch(0.25 0.045 300);
+  --line: oklch(0.30 0.028 300);
+  --edge: oklch(0.42 0.035 300);
+  --fg: oklch(0.965 0.012 300);
+  --soft: oklch(0.82 0.020 300);
+  --dim: oklch(0.71 0.028 300);
+  --purple: oklch(0.66 0.220 300);
+  --lilac: oklch(0.82 0.130 308);
+
+  /* Stays on screen, except in the library, where the search box takes its place. */
+  position: var(--site-bar-position, sticky);
+  top: 0;
+  z-index: 60;
+  flex: none;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+  color-scheme: dark;
+  font: 400 14px/1.5 "Geist", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.site-bar * { box-sizing: border-box; }
+.site-bar a { color: inherit; text-decoration: none; }
+.site-bar :focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+
+.site-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+.site-bar-row > * { flex: none; }
+
+.site-bar-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+  font: 400 25px/1 "Instrument Serif", "Times New Roman", serif;
+}
+.site-bar-mark span {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 65%, oklch(0.80 0.150 310), var(--purple) 45%, oklch(0.38 0.16 295) 75%);
+  box-shadow: 0 0 14px oklch(0.66 0.22 300 / .55);
+}
+
+.site-bar-nav { display: flex; gap: 2px; margin-right: auto; }
+.site-bar-nav a { padding: 8px 12px; border-radius: 99px; line-height: 1.5; color: var(--soft); }
+.site-bar-nav a:hover { color: var(--fg); background: var(--raise); }
+.site-bar-nav a[aria-current] { color: var(--fg); background: var(--pick); }
+.site-bar-nav .site-bar-narrow { display: none; }
+
+.site-bar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.site-bar-button:hover { background: var(--raise); border-color: var(--dim); }
+.site-bar-button svg { display: block; }
+
+#site-search { gap: 8px; padding: 0 12px; }
+#site-search svg { width: 17px; height: 17px; }
+#site-search kbd {
+  padding: 3px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  font: 400 12px/1 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color: var(--dim);
+}
+
+#site-submit { border-color: transparent; background: oklch(0.56 0.225 300); color: #fff; font-weight: 600; }
+#site-submit:hover { background: oklch(0.58 0.225 300); }
+#site-submit[aria-current] { border-color: var(--edge); background: var(--pick); color: var(--fg); }
+
+#site-menu { display: none; width: 44px; min-height: 44px; padding: 0; }
+
+@media (max-width: 1080px) {
+  .site-bar-mark { margin-right: auto; }
+  #site-search { order: 1; }
+  #site-submit { order: 2; }
+  #site-menu { display: inline-flex; order: 3; }
+  .site-bar-nav {
+    display: none;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    max-height: calc(100vh - 56px);
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    padding: 8px 20px 14px;
+    background: var(--raise);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-bar-nav.open { display: flex; }
+  .site-bar-nav a { display: flex; align-items: center; flex: none; min-height: 46px; border-radius: 8px; font-size: 16px; }
+  .site-bar-nav a:focus-visible { outline-offset: -2px; }
+}
+@media (max-width: 640px) {
+  .site-bar-row { gap: 10px; padding: 0 16px; }
+  #site-search { width: 44px; min-height: 44px; padding: 0; }
+  #site-search svg { width: 20px; height: 20px; }
+  #site-search :is(span, kbd), #site-submit span { display: none; }
+  #site-submit { min-height: 44px; padding: 0 14px; }
+}
+@media (max-width: 350px) {
+  .site-bar-nav .site-bar-narrow { display: flex; }
+  #site-submit { display: none; }
+}

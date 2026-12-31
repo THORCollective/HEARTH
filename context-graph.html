@@ -61,29 +61,10 @@
   .wrap{max-width:1440px;margin:0 auto;padding:0 32px;width:100%}
   .mono{font-family:var(--mono);letter-spacing:.02em}
   .serif{font-family:var(--serif);font-weight:400}
-
-  /* ───────── Topbar ───────── */
-  .topbar{position:sticky;top:0;z-index:50;backdrop-filter:saturate(140%) blur(10px);background:oklch(0.16 0.020 300 / 0.78);border-bottom:1px solid var(--line-soft);flex-shrink:0}
-  .topbar-inner{display:flex;align-items:center;gap:28px;padding:14px 32px;max-width:1440px;margin:0 auto}
-  .mark{display:flex;align-items:baseline;gap:10px}
-  .mark .glyph{
-    width:22px;height:22px;border-radius:50%;
-    background:radial-gradient(circle at 50% 65%, var(--ember-2), var(--ember) 45%, oklch(0.38 0.16 295) 75%, transparent 78%);
-    box-shadow:0 0 14px oklch(0.66 0.22 300 / 0.55), inset 0 -3px 6px oklch(0.30 0.10 295 / .7);
-    position:relative;top:3px;
-  }
-  .mark .name{font-family:var(--serif);font-size:24px;letter-spacing:.01em}
-  .mark .sub{font-family:var(--mono);font-size:10px;color:var(--fg-dim);text-transform:uppercase;letter-spacing:.18em}
-  .nav{display:flex;gap:6px;margin-left:24px}
-  .nav a{font-size:13px;color:var(--fg-mute);padding:6px 10px;border-radius:999px;border:1px solid transparent;transition:.15s}
-  .nav a:hover{color:var(--fg);background:var(--surface);border-color:var(--line-soft)}
-  .nav a.on{color:var(--fg);background:var(--surface);border-color:var(--line-soft)}
-  .top-cta{display:flex;gap:8px;margin-left:auto;align-items:center}
   .btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--sans);font-size:13px;font-weight:500;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;transition:.15s;text-decoration:none}
   .btn:hover{border-color:var(--fg-mute);background:var(--surface)}
   .btn.primary{background:var(--ember);color:oklch(0.985 0.005 300);border-color:transparent;font-weight:600}
   .btn.primary:hover{background:var(--ember-2);color:oklch(0.20 0.05 300)}
-  .pill-mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-dim);padding:5px 10px;border:1px solid var(--line-soft);border-radius:999px}
 
   /* ───────── Page header band ───────── */
   .header-band{padding:20px 0 0;border-bottom:1px solid var(--line-soft);flex-shrink:0;position:relative;z-index:2}
@@ -286,7 +267,6 @@
     .stats{grid-template-columns:repeat(3,1fr)}
     .stat:nth-child(n+4){border-top:1px solid var(--line-soft)}
     .stat .n{font-size:24px}
-    .nav{display:none}
     .sidebar.open{width:320px}
     .sidebar-inner{width:320px}
     .legend{grid-template-columns:1fr 1fr;font-size:10px}
@@ -294,7 +274,6 @@
   }
   @media (max-width:680px){
     .stats{grid-template-columns:repeat(2,1fr)}
-    .pill-mono,.top-cta .btn:not(.primary){display:none}
     .header-band{padding:18px 0 12px}
     h1.page-title{font-size:32px}
     .lede{font-size:14px}
@@ -304,29 +283,7 @@
 </head>
 <body>
 
-<!-- ───────── TOPBAR ───────── -->
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="mark" href="home.html">
-      <span class="glyph"></span>
-      <span class="name">HEARTH</span>
-      <span class="sub">THOR Collective</span>
-    </a>
-    <nav class="nav">
-      <a href="home.html">Home</a>
-      <a href="index.html">Library</a>
-      <a href="graph.html">Coverage</a>
-      <a href="actors.html">Actors</a>
-      <a class="on" href="context-graph.html">Context</a>
-      <a href="submit.html">Submit</a>
-    </nav>
-    <div class="top-cta">
-      <span class="pill-mono" id="hdrPill">— nodes · — edges</span>
-      <a class="btn" href="https://github.com/THORCollective/HEARTH" target="_blank" rel="noopener">GitHub &#x2197;</a>
-      <a class="btn primary" href="submit.html">Submit a hunt &#x2192;</a>
-    </div>
-  </div>
-</header>
+<!-- site-header -->
 
 <!-- ───────── HEADER BAND ───────── -->
 <div class="header-band">
@@ -501,7 +458,6 @@ function populateStats(){
   document.getElementById('statTech').textContent=fmt(s.techniques||0);
   document.getElementById('statActors').textContent=fmt(s.threat_actors||0);
   document.getElementById('statCamps').textContent=fmt(s.campaigns||0);
-  document.getElementById('hdrPill').textContent=fmt(s.totalNodes)+' nodes · '+fmt(s.totalEdges)+' edges';
 
   if(s.hottest_technique){
     const pill=document.getElementById('hotPill');

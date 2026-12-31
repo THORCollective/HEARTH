@@ -4,7 +4,7 @@ import type { MitreMatrix } from "../types/Mitre";
 /**
  * Site-wide headline counts. This module is the ONE definition of each number;
  * vite.config.ts serves its output as /site-stats.json, and every page reads
- * that file so the home, library, submit and coverage pages always agree.
+ * that file so the home, library and coverage pages always agree.
  */
 export interface SiteStats {
   hunts: number;

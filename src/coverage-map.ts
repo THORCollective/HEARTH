@@ -514,13 +514,6 @@ function setPanelStop(): void {
 }
 
 function setupPage(): void {
-  const nav = $("nav");
-  const menu = $("menu");
-  const toggleNav = (open: boolean) => {
-    nav.classList.toggle("open", open);
-    menu.setAttribute("aria-expanded", String(open));
-  };
-  menu.addEventListener("click", () => toggleNav(!nav.classList.contains("open")));
   $("back").addEventListener("click", () => dialog().close());
 
   document.addEventListener("click", (e) => {
@@ -550,15 +543,11 @@ function setupPage(): void {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || dialog().open) return;
     if (document.getElementById("tip")) $("tip").hidden = true;
-    if (nav.classList.contains("open")) {
-      toggleNav(false);
-      menu.focus();
-    } else if (data) {
-      const from = picked?.el ?? document.getElementById("unplaced");
-      const fromPanel = !gapsShown && $("panel").contains(document.activeElement);
-      unpick();
-      if (fromPanel) from?.focus();
-    }
+    if (!data) return;
+    const from = picked?.el ?? document.getElementById("unplaced");
+    const fromPanel = !gapsShown && $("panel").contains(document.activeElement);
+    unpick();
+    if (fromPanel) from?.focus();
   });
 }
 

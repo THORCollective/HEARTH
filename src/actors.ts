@@ -95,7 +95,6 @@ async function init() {
   const state: PageState = { data, index, coverage };
   (window as unknown as { __state: PageState }).__state = state;
 
-  renderTopbarPill(state);
   renderMetaStrip(state);
   renderSuggested(state);
 
@@ -201,12 +200,6 @@ function navigateToActor(actor: Actor) {
   history.pushState(null, "", `?actor=${encodeURIComponent(id)}`);
   const state = (window as unknown as { __state: PageState }).__state;
   if (state) renderActor(state, actor);
-}
-
-function renderTopbarPill(state: PageState) {
-  const el = document.getElementById("topbar-pill");
-  if (!el) return;
-  el.textContent = `${state.index.actors.length} actors`;
 }
 
 function renderMetaStrip(state: PageState) {

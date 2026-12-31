@@ -226,7 +226,6 @@ function updateStats(stats: SiteStats) {
   if (totalEl) totalEl.innerHTML = `${stats.hunts}<em>+</em>`;
   setText("stat-contributors", String(stats.contributors));
   setText("stat-techniques", String(stats.techniques));
-  setText("topbar-pill", `${stats.hunts} hunts indexed`);
   setText("contributors-blurb", String(stats.contributors));
 }
 

@@ -391,14 +391,7 @@ function setupList(): void {
 }
 
 function setupPage(): void {
-  const nav = $("nav");
-  const menu = $("menu");
   const search = $<HTMLInputElement>("q");
-  const toggleNav = (open: boolean) => {
-    nav.classList.toggle("open", open);
-    menu.setAttribute("aria-expanded", String(open));
-  };
-  menu.addEventListener("click", () => toggleNav(!nav.classList.contains("open")));
 
   document.addEventListener("click", (e) => {
     const button = (e.target as Element).closest<HTMLElement>("[data-copy]");
@@ -410,22 +403,11 @@ function setupPage(): void {
     );
   });
 
-  // "/" and Cmd/Ctrl+K go to search. Escape closes the menu or clears the search.
+  // Escape clears the search. The keys that go to it ("/" and Cmd/Ctrl+K) are the top bar's.
   document.addEventListener("keydown", (e) => {
-    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "");
-    const shortcut = (e.metaKey || e.ctrlKey) && e.key === "k";
-    if (shortcut || (e.key === "/" && !typing)) {
-      e.preventDefault();
-      if (!dialog().open) search.focus();
-    }
-    if (e.key !== "Escape") return;
-    if (nav.classList.contains("open")) {
-      toggleNav(false);
-      menu.focus();
-    } else if (search.value && !dialog().open) {
-      search.value = "";
-      setQuery("");
-    }
+    if (e.key !== "Escape" || !search.value || dialog().open) return;
+    search.value = "";
+    setQuery("");
   });
 }
 

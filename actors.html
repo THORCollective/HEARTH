@@ -137,23 +137,7 @@
         color: var(--ember);
       }
 
-      /* ----- Top bar (mirror home.html) ----- */
-      .topbar {
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        backdrop-filter: saturate(140%) blur(10px);
-        background: oklch(0.16 0.02 300 / 0.78);
-        border-bottom: 1px solid var(--line-soft);
-      }
-      .topbar-inner {
-        display: flex;
-        align-items: center;
-        gap: 28px;
-        padding: 14px 32px;
-        max-width: 1320px;
-        margin: 0 auto;
-      }
+      /* HEARTH mark in the footer */
       .mark {
         display: flex;
         align-items: baseline;
@@ -180,42 +164,6 @@
         font-family: var(--serif);
         font-size: 24px;
         letter-spacing: 0.01em;
-      }
-      .mark .sub {
-        font-family: var(--mono);
-        font-size: 10px;
-        color: var(--fg-dim);
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-      }
-      .nav {
-        display: flex;
-        gap: 6px;
-        margin-left: 24px;
-      }
-      .nav a {
-        font-size: 13px;
-        color: var(--fg-mute);
-        padding: 6px 10px;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        transition: 0.15s;
-      }
-      .nav a:hover {
-        color: var(--fg);
-        background: var(--surface);
-        border-color: var(--line-soft);
-      }
-      .nav a.on {
-        color: var(--fg);
-        background: var(--surface);
-        border-color: var(--line-soft);
-      }
-      .top-cta {
-        display: flex;
-        gap: 8px;
-        margin-left: auto;
-        align-items: center;
       }
       .btn {
         display: inline-flex;
@@ -246,16 +194,6 @@
       .btn.primary:hover {
         background: var(--ember-2);
         color: oklch(0.2 0.05 300);
-      }
-      .pill-mono {
-        font-family: var(--mono);
-        font-size: 10.5px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--fg-dim);
-        padding: 5px 10px;
-        border: 1px solid var(--line-soft);
-        border-radius: 999px;
       }
 
       /* ----- Hero ----- */
@@ -975,9 +913,6 @@
           grid-column: 1 / -1;
           justify-self: start;
         }
-        .nav {
-          display: none;
-        }
         .foot-grid {
           grid-template-columns: 1fr 1fr;
         }
@@ -985,28 +920,7 @@
     </style>
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="mark" href="home.html">
-          <span class="glyph"></span>
-          <span class="name">HEARTH</span>
-          <span class="sub">THOR Collective</span>
-        </a>
-        <nav class="nav">
-          <a href="home.html">Home</a>
-          <a href="index.html">Library</a>
-          <a href="coverage.html">Coverage</a>
-          <a class="on" href="actors.html">Actors</a>
-          <a href="context-graph.html">Context</a>
-          <a href="submit.html">Submit</a>
-        </nav>
-        <div class="top-cta">
-          <span class="pill-mono" id="topbar-pill">— actors</span>
-          <a class="btn" href="index.html">Library</a>
-          <a class="btn primary" href="submit.html">Submit a hunt →</a>
-        </div>
-      </div>
-    </header>
+    <!-- site-header -->
 
     <section class="hero">
       <div class="wrap">
