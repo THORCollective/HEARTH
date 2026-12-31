@@ -56,7 +56,7 @@ async function init(): Promise<void> {
   pinSideColumn();
 }
 
-const TOPBAR_CLEARANCE = 88;
+const TOPBAR_CLEARANCE = 80;
 const BOTTOM_GAP = 24;
 
 /**

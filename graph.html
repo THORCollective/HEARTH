@@ -41,24 +41,11 @@ button{cursor:pointer}
 .i{width:20px;height:20px;flex:none;display:block}
 .Flames{color:var(--Flames)}.Embers{color:var(--Embers)}.Alchemy{color:var(--Alchemy)}
 
-/* Top bar */
-.top{border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
-.mark,.orb,.btn{flex:none}
-.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 25px/1 var(--serif)}
-.orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 65%,oklch(0.80 0.150 310),var(--purple) 45%,oklch(0.38 0.16 295) 75%);box-shadow:0 0 14px oklch(0.66 0.22 300 / .55)}
-.nav{display:flex;gap:2px}
-.nav a{padding:8px 12px;border-radius:99px;text-decoration:none;color:var(--soft);font-size:14px}
-.nav .narrow{display:none}
-.nav a:hover{color:var(--fg);background:var(--raise)}
-.nav a[aria-current]{color:var(--fg);background:var(--pick)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:none;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+/* Buttons */
+.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:none;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
 .btn:hover{background:var(--raise);border-color:var(--dim)}
 .btn.go{border-color:transparent;color:#fff;font-weight:600;background:oklch(0.56 0.225 300)}
 .btn.go:hover{background:oklch(0.58 0.225 300)}
-.top .btn.go{margin-left:auto}
-.btn i{font-style:normal}
-#menu{display:none;width:44px;padding:0;min-height:44px}
 
 /* Heading */
 .intro{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 40px;padding-block:22px 16px}
@@ -107,7 +94,7 @@ h1{font:400 38px/1.05 var(--serif);margin:0 0 6px;letter-spacing:-.005em}
 
 /* Reading panel */
 aside{align-self:stretch}
-.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:var(--raise);border-radius:14px;padding:20px 22px 24px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.panel{position:sticky;top:73px;max-height:calc(100vh - 89px);overflow-y:auto;background:var(--raise);border-radius:14px;padding:20px 22px 24px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 .title{font:400 27px/1.14 var(--serif);margin:0;overflow-wrap:anywhere}
 .more{margin:8px 0 0;color:var(--soft)}
 .acts{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
@@ -129,23 +116,12 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   .work{grid-template-columns:minmax(0,1fr)}
   .panel{position:static;max-height:none}
 }
-@media(max-width:1080px){
-  .top .btn.go{order:1}
-  #menu{display:inline-flex;order:2}
-  .nav{display:none;position:absolute;z-index:9;top:56px;left:0;right:0;background:var(--raise);border-bottom:1px solid var(--line);flex-direction:column;padding:8px 20px 14px}
-  .nav.open{display:flex}
-  .nav a{min-height:46px;display:flex;align-items:center;font-size:16px;border-radius:8px}
-}
 @media(max-width:640px){
   .wrap{padding-inline:16px}
-  .top .wrap{gap:10px}
-  .top .btn.go{padding:0 14px}
-  .btn.go i{display:none}
   h1{font-size:36px}
   .region b{font-size:19px}
   .panel{padding:18px 16px 20px}
 }
-@media(max-width:350px){.nav .narrow{display:flex}.top .btn.go{display:none}#menu{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -158,20 +134,7 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   </defs>
 </svg>
 
-<header class="top"><div class="wrap">
-  <a class="mark" href="home.html"><span class="orb"></span>HEARTH</a>
-  <button class="btn" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.500h14M3 10h14M3 14.500h14" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>
-  <nav class="nav" id="nav" aria-label="HEARTH pages">
-    <a href="home.html">Home</a>
-    <a href="index.html">Library</a>
-    <a href="coverage.html" aria-current="true">Coverage</a>
-    <a href="actors.html">Actors</a>
-    <a href="context-graph.html">Context</a>
-    <a class="narrow" href="submit.html">Submit a hunt</a>
-    <a href="https://github.com/THORCollective/HEARTH" target="_blank" rel="noopener">GitHub</a>
-  </nav>
-  <a class="btn go" href="submit.html">Submit<i>&nbsp;a hunt</i></a>
-</div></header>
+<!-- site-header -->
 
 <main>
   <div class="wrap">

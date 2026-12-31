@@ -389,12 +389,15 @@ function setTactic(next: string): void {
   showGaps();
 }
 
+/** What the top bar covers while the page scrolls. */
+const BAR_HEIGHT = 57;
+
 function openTactic(next: string): void {
   const from = tactic;
   setTactic(next);
   writeUrl(true);
   const top = $("crumb").hidden ? $("map") : $("crumb");
-  if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+  if (top.getBoundingClientRect().top < BAR_HEIGHT) top.scrollIntoView({ block: "start" });
   // The button that was pressed is gone, so take the keyboard to what replaced it.
   const target = next
     ? $("crumb").querySelector<HTMLElement>("h2")
@@ -443,7 +446,7 @@ function showTip(c: Coal): void {
   const left = box.left + box.width / 2 - map.left - tip.offsetWidth / 2;
   const above = box.top - map.top - tip.offsetHeight - 8;
   tip.style.left = `${Math.max(0, Math.min(left, map.width - tip.offsetWidth))}px`;
-  tip.style.top = `${above + map.top < 0 ? box.bottom - map.top + 8 : above}px`;
+  tip.style.top = `${above + map.top < BAR_HEIGHT ? box.bottom - map.top + 8 : above}px`;
 }
 
 function setupMap(): void {
@@ -503,7 +506,8 @@ function setupMap(): void {
     dialog().close();
     setPanelStop();
     if (picked && !NARROW.matches) showDetails(techniqueHtml(picked.technique));
-    else showGaps();
+    // A pick has no panel to show in here, and resizing shouldn't open the dialog.
+    else unpick();
   });
 }
 
@@ -513,13 +517,6 @@ function setPanelStop(): void {
 }
 
 function setupPage(): void {
-  const nav = $("nav");
-  const menu = $("menu");
-  const toggleNav = (open: boolean) => {
-    nav.classList.toggle("open", open);
-    menu.setAttribute("aria-expanded", String(open));
-  };
-  menu.addEventListener("click", () => toggleNav(!nav.classList.contains("open")));
   $("back").addEventListener("click", () => dialog().close());
 
   document.addEventListener("click", (e) => {
@@ -549,15 +546,11 @@ function setupPage(): void {
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || dialog().open) return;
     if (document.getElementById("tip")) $("tip").hidden = true;
-    if (nav.classList.contains("open")) {
-      toggleNav(false);
-      menu.focus();
-    } else if (data) {
-      const from = picked?.el ?? document.getElementById("unplaced");
-      const fromPanel = !gapsShown && $("panel").contains(document.activeElement);
-      unpick();
-      if (fromPanel) from?.focus();
-    }
+    if (!data) return;
+    const from = picked?.el ?? document.getElementById("unplaced");
+    const fromPanel = !gapsShown && $("panel").contains(document.activeElement);
+    unpick();
+    if (fromPanel) from?.focus();
   });
 }
 

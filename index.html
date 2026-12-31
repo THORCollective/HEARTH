@@ -42,24 +42,11 @@ button{cursor:pointer}
 .i{width:20px;height:20px;flex:none;display:block}
 .Flames{color:var(--Flames)}.Embers{color:var(--Embers)}.Alchemy{color:var(--Alchemy)}
 
-/* Top bar */
-.top{border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
-.mark,.orb,.btn{flex:none}
-.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 25px/1 var(--serif)}
-.orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 65%,oklch(0.80 0.150 310),var(--purple) 45%,oklch(0.38 0.16 295) 75%);box-shadow:0 0 14px oklch(0.66 0.22 300 / .55)}
-.nav{display:flex;gap:2px}
-.nav a{padding:8px 12px;border-radius:99px;text-decoration:none;color:var(--soft);font-size:14px}
-.nav .narrow{display:none}
-.nav a:hover{color:var(--fg);background:var(--raise)}
-.nav a[aria-current]{color:var(--fg);background:var(--pick)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:none;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+/* Buttons */
+.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:none;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
 .btn:hover{background:var(--raise);border-color:var(--dim)}
 .btn.go{border-color:transparent;color:#fff;font-weight:600;background:oklch(0.56 0.225 300)}
 .btn.go:hover{background:oklch(0.58 0.225 300)}
-.top .btn.go{margin-left:auto}
-.btn i{font-style:normal}
-#menu{display:none;width:44px;padding:0;min-height:44px}
 
 /* The fire: one flame per tactic, drawn from the counts */
 .hearth{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:12px;padding-top:8px;border-bottom:1px solid var(--line)}
@@ -87,7 +74,8 @@ h1{font:400 38px/1.05 var(--serif);margin:0 0 4px;letter-spacing:-.005em}
 .chip[aria-pressed=true]{background:var(--lilac);border-color:var(--lilac);color:var(--bg);font-weight:500}
 .chip[aria-pressed=true] small{color:inherit}
 
-/* Search bar: stays on screen */
+/* Search bar: stays on screen, in place of the top bar */
+:root{--site-bar-position:relative}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:10px}
 .bar .wrap{display:flex;gap:12px;align-items:center}
 .find{flex:1;display:flex;align-items:center;gap:10px;height:46px;border:1px solid var(--edge);border-radius:12px;background:var(--raise);padding:0 14px}
@@ -170,11 +158,6 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   .fire button:focus-visible,.chip:focus-visible{outline-offset:-2px}
 }
 @media(max-width:1080px){
-  .top .btn.go{order:1}
-  #menu{display:inline-flex;order:2}
-  .nav{display:none;position:absolute;z-index:9;top:56px;left:0;right:0;background:var(--raise);border-bottom:1px solid var(--line);flex-direction:column;padding:8px 20px 14px}
-  .nav.open{display:flex}
-  .nav a{min-height:46px;display:flex;align-items:center;font-size:16px;border-radius:8px}
   .data{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-32px;padding-inline:32px}
   .data>span{white-space:nowrap}
 }
@@ -185,8 +168,6 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
 }
 @media(max-width:640px){
   .wrap{padding-inline:16px}
-  .top .wrap{gap:10px}
-  .top .btn.go{padding:0 14px}
   .fire{margin-inline:-16px;padding-inline:10px}
   .data{margin-inline:-16px;padding-inline:16px}
   .chip{min-height:40px;padding:0 14px}
@@ -196,7 +177,6 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   .types button{gap:0 4px;font-size:14.5px;flex-wrap:wrap;align-content:center;line-height:1.25}
   .types small{flex:0 0 100%}
   .sort select{width:130px;font-size:16px}
-  .btn.go i{display:none}
   .row{display:flex;flex-wrap:wrap;gap:5px 12px;padding:14px 4px 15px}
   .id{flex-direction:row;align-items:center;padding:0;gap:6px}
   .tt{order:3;flex:1 0 100%}
@@ -206,7 +186,7 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   .lead{font-size:22px}.lead.long{font-size:20px}
   .rest{-webkit-line-clamp:3;font-size:15px}
 }
-@media(max-width:350px){.nav .narrow{display:flex}.types .i{display:none}.top .btn.go{display:none}#menu{margin-left:auto}}
+@media(max-width:350px){.types .i{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -223,20 +203,7 @@ dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid 
   </defs>
 </svg>
 
-<header class="top"><div class="wrap">
-  <a class="mark" href="home.html"><span class="orb"></span>HEARTH</a>
-  <button class="btn" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.500h14M3 10h14M3 14.500h14" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>
-  <nav class="nav" id="nav" aria-label="HEARTH pages">
-    <a href="home.html">Home</a>
-    <a href="index.html" aria-current="page">Library</a>
-    <a href="coverage.html">Coverage</a>
-    <a href="actors.html">Actors</a>
-    <a href="context-graph.html">Context</a>
-    <a class="narrow" href="submit.html">Submit a hunt</a>
-    <a href="https://github.com/THORCollective/HEARTH" target="_blank" rel="noopener">GitHub</a>
-  </nav>
-  <a class="btn go" href="submit.html">Submit<i>&nbsp;a hunt</i></a>
-</div></header>
+<!-- site-header -->
 
 <main id="top">
   <section class="wrap" aria-label="Filter by tactic">

@@ -69,9 +69,7 @@
   .mute{color:var(--fg-mute)}
   .ember{color:var(--ember)}
 
-  /* ----- Top bar (mirror home.html) ----- */
-  .topbar{position:sticky;top:0;z-index:50;backdrop-filter:saturate(140%) blur(10px);background:oklch(0.16 0.020 300 / 0.78);border-bottom:1px solid var(--line-soft)}
-  .topbar-inner{display:flex;align-items:center;gap:28px;padding:14px 32px;max-width:1320px;margin:0 auto}
+  /* HEARTH mark in the footer */
   .mark{display:flex;align-items:baseline;gap:10px}
   .mark .glyph{
     width:22px;height:22px;border-radius:50%;
@@ -80,17 +78,6 @@
     position:relative;top:3px;
   }
   .mark .name{font-family:var(--serif);font-size:24px;letter-spacing:.01em}
-  .mark .sub{font-family:var(--mono);font-size:10px;color:var(--fg-dim);text-transform:uppercase;letter-spacing:.18em}
-  .nav{display:flex;gap:6px;margin-left:24px}
-  .nav a{font-size:13px;color:var(--fg-mute);padding:6px 10px;border-radius:999px;border:1px solid transparent;transition:.15s}
-  .nav a:hover{color:var(--fg);background:var(--surface);border-color:var(--line-soft)}
-  .nav a.on{color:var(--fg);background:var(--surface);border-color:var(--line-soft)}
-  .top-cta{display:flex;gap:8px;margin-left:auto;align-items:center}
-  .btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--sans);font-size:13px;font-weight:500;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;transition:.15s;text-decoration:none}
-  .btn:hover{border-color:var(--fg-mute);background:var(--surface)}
-  .btn.primary{background:var(--ember);color:oklch(0.985 0.005 300);border-color:transparent;font-weight:600}
-  .btn.primary:hover{background:var(--ember-2);color:oklch(0.20 0.05 300)}
-  .pill-mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-dim);padding:5px 10px;border:1px solid var(--line-soft);border-radius:999px}
 
   /* ----- Hero ----- */
   .hero{padding:72px 0 32px;position:relative}
@@ -180,41 +167,14 @@
   .foot-end{margin-top:48px;padding-top:24px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--fg-dim);letter-spacing:.05em}
   .foot-end em{font-style:italic;color:var(--ember-2)}
 
-  /* Hamburger nav toggle */
-  .nav-toggle{
-    display:none;background:transparent;border:1px solid var(--line-soft);
-    color:var(--fg);width:36px;height:36px;border-radius:8px;cursor:pointer;
-    font-size:18px;align-items:center;justify-content:center;flex-shrink:0;
-    transition:.15s;padding:0;
-  }
-  .nav-toggle:hover{background:var(--surface);border-color:var(--line)}
-  .nav-drawer{
-    display:none;flex-direction:column;
-    background:oklch(0.17 0.020 300 / 0.98);
-    border-top:1px solid var(--line-soft);padding:8px 20px 16px;
-  }
-  .nav-drawer a{
-    display:flex;align-items:center;min-height:44px;font-size:15px;
-    color:var(--fg-mute);border-bottom:1px solid var(--line-soft);
-    padding:0 4px;text-decoration:none;transition:.15s;
-  }
-  .nav-drawer a:last-child{border-bottom:0}
-  .nav-drawer a.on,.nav-drawer a:hover{color:var(--fg)}
-  .topbar.nav-open .nav-drawer{display:flex}
-
   /* responsive */
   @media (max-width:1020px){
     .controls{flex-direction:column;align-items:flex-start}
     .stats-strip{margin-left:0}
-    .nav{display:none}
-    .nav-toggle{display:flex}
-    .pill-mono,.top-cta .btn:not(.primary){display:none}
     .foot-grid{grid-template-columns:1fr 1fr}
   }
   @media (max-width:480px){
     .wrap{padding:0 16px}
-    .topbar-inner{padding:12px 16px;gap:12px}
-    .mark .sub{display:none}
     .hero{padding:40px 0 32px}
     .lede{font-size:16px}
     .foot-grid{grid-template-columns:1fr}
@@ -224,37 +184,7 @@
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="mark" href="home.html">
-      <span class="glyph"></span>
-      <span class="name">HEARTH</span>
-      <span class="sub">THOR Collective</span>
-    </a>
-    <nav class="nav">
-      <a href="home.html">Home</a>
-      <a href="index.html">Library</a>
-      <a class="on" href="coverage.html">Coverage</a><!-- hub is parent; "on" reflects user is in the Coverage area -->
-      <a href="actors.html">Actors</a>
-      <a href="context-graph.html">Context</a>
-      <a href="submit.html">Submit</a>
-    </nav>
-    <div class="top-cta">
-      <span class="pill-mono">— heatmap</span>
-      <a class="btn" href="index.html">Library</a>
-      <a class="btn primary" href="submit.html">Submit a hunt →</a>
-      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
-    </div>
-  </div>
-  <nav class="nav-drawer" id="nav-drawer" aria-hidden="true">
-    <a href="home.html">Home</a>
-    <a href="index.html">Library</a>
-    <a class="on" href="coverage.html">Coverage</a>
-    <a href="actors.html">Actors</a>
-    <a href="context-graph.html">Context</a>
-    <a href="submit.html">Submit</a>
-  </nav>
-</header>
+<!-- site-header -->
 
 <main class="wrap">
   <section class="hero">
@@ -329,25 +259,6 @@
   </div>
 </footer>
 
-<script>
-  (function(){
-    var toggle = document.querySelector('.nav-toggle');
-    var header = document.querySelector('.topbar');
-    if (!toggle || !header) return;
-    toggle.addEventListener('click', function() {
-      var open = header.classList.toggle('nav-open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      document.getElementById('nav-drawer').setAttribute('aria-hidden', open ? 'false' : 'true');
-    });
-    document.querySelectorAll('.nav-drawer a').forEach(function(a) {
-      a.addEventListener('click', function() {
-        header.classList.remove('nav-open');
-        toggle.setAttribute('aria-expanded', 'false');
-        document.getElementById('nav-drawer').setAttribute('aria-hidden', 'true');
-      });
-    });
-  })();
-</script>
 <script type="module" src="/src/coverage-heatmap.ts"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 import { defineConfig, type Plugin } from 'vite';
-import { resolve } from 'path';
+import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
 import { computeSiteStats } from './src/lib/site-stats';
+import { HEADER_SLOT, renderSiteHeader } from './src/lib/site-header';
 
 // Serves /site-stats.json: the site-wide headline counts, computed once from
 // public/hunts-data.json + public/mitre-matrix.json by src/lib/site-stats.ts,
@@ -29,9 +30,34 @@ function siteStats(): Plugin {
   };
 }
 
+// Writes the one top bar (src/lib/site-header.ts) into every page, with its
+// stylesheet and script. It is in the HTML the browser gets, so it doesn't pop
+// in after the page. A page without the slot fails the build.
+function siteHeader(): Plugin {
+  return {
+    name: 'hearth-site-header',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, { path }) {
+        const page = basename(path);
+        if (html.split(HEADER_SLOT).length !== 2) {
+          throw new Error(`${page} needs ${HEADER_SLOT} exactly once, where the top bar goes`);
+        }
+        return {
+          html: html.replace(HEADER_SLOT, () => renderSiteHeader(page)),
+          tags: [
+            { tag: 'link', attrs: { rel: 'stylesheet', href: '/src/styles/site-header.css' }, injectTo: 'head' },
+            { tag: 'script', attrs: { type: 'module', src: '/src/site-header.ts' }, injectTo: 'head' },
+          ],
+        };
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: '.',
-  plugins: [siteStats()],
+  plugins: [siteStats(), siteHeader()],
   publicDir: 'public',
 
   build: {
@@ -49,6 +75,7 @@ export default defineConfig({
         coverage_heatmap: resolve(__dirname, 'coverage-heatmap.html'),
         digest: resolve(__dirname, 'digest.html'),
         coverage_map: resolve(__dirname, 'graph.html'),
+        context_graph: resolve(__dirname, 'context-graph.html'),
       },
     },
 
