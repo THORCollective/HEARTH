@@ -48,6 +48,7 @@ export default defineConfig({
         coverage: resolve(__dirname, 'coverage.html'),
         coverage_heatmap: resolve(__dirname, 'coverage-heatmap.html'),
         digest: resolve(__dirname, 'digest.html'),
+        coverage_map: resolve(__dirname, 'graph.html'),
       },
     },
 

@@ -250,20 +250,14 @@ function main() {
   console.log(`\nTotal hypotheses parsed: ${hypotheses.length}`);
 
   // ─── Build data source mapping from existing graph data ───
-  // Read data sources from the RAW data embedded in graph.html
-  const graphHtml = fs.readFileSync(path.join(ROOT, 'public', 'graph.html'), 'utf-8');
-  const rawMatch = graphHtml.match(/const RAW = ({[\s\S]*?});/);
-  let rawData = null;
-  if (rawMatch) {
-    try { rawData = JSON.parse(rawMatch[1]); } catch {}
-  }
-
-  // Map hypothesis IDs to data sources from the existing graph
+  // Hunts keep the data sources they already have in the graph this rebuilds.
+  // (They were first read from data pasted into graph.html, which now has none.)
   const dsMap = {};
-  if (rawData && rawData.h) {
-    rawData.h.forEach(h => {
-      dsMap[h.i] = h.d || [];
-    });
+  const graphPath = path.join(ROOT, 'public', 'context-graph-data.json');
+  if (fs.existsSync(graphPath)) {
+    JSON.parse(fs.readFileSync(graphPath, 'utf-8')).nodes
+      .filter(n => n.type === 'hypothesis')
+      .forEach(n => { dsMap[n.id] = n.dataSources || []; });
   }
 
   // Enrich hypotheses with data sources
