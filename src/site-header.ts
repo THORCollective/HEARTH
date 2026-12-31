@@ -21,7 +21,15 @@ document.addEventListener("click", (e) => {
   if (isOpen() && (!bar.contains(target) || target.closest("a"))) toggleMenu(false);
 });
 // Coming back with the browser's Back button can restore the page with its menu open.
-window.addEventListener("pageshow", () => toggleMenu(false));
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) toggleMenu(false);
+});
+// Tabbing on past the last link, or widening the window until the links fit, leaves the menu behind.
+nav.addEventListener("focusout", (e) => {
+  const to = e.relatedTarget as Node | null;
+  if (to && to !== menu && !nav.contains(to)) toggleMenu(false);
+});
+window.matchMedia("(max-width: 1080px)").addEventListener("change", () => toggleMenu(false));
 
 /** The library's search box, which other pages don't have. */
 const searchBox = () => document.querySelector<HTMLInputElement>("input#q");
@@ -48,14 +56,15 @@ document.addEventListener(
       menu.focus();
       return;
     }
-    // "/" and Cmd/Ctrl+K go to the library's search, from any page.
+    // Cmd/Ctrl+K goes to the library's search from any page. A lone "/" does so only in the library,
+    // because anywhere else a stray key would leave the page.
     const commandK = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k";
     const slash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey;
     if (!commandK && !slash) return;
     const from = document.activeElement as HTMLElement | null;
     const typing = !!from && (/^(INPUT|SELECT|TEXTAREA)$/.test(from.tagName) || from.isContentEditable);
-    // Typing "/" is typing. Cmd+K from a box on another page would leave what's in it.
-    if (typing && (slash || !searchBox())) return;
+    // Typing "/" is typing. Cmd/Ctrl+K from a box on another page would leave what's in it.
+    if (searchBox() ? slash && typing : slash || typing) return;
     e.preventDefault();
     if (!document.querySelector("dialog[open]")) search.click();
   },

@@ -389,12 +389,15 @@ function setTactic(next: string): void {
   showGaps();
 }
 
+/** What the top bar covers while the page scrolls. */
+const BAR_HEIGHT = 57;
+
 function openTactic(next: string): void {
   const from = tactic;
   setTactic(next);
   writeUrl(true);
   const top = $("crumb").hidden ? $("map") : $("crumb");
-  if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+  if (top.getBoundingClientRect().top < BAR_HEIGHT) top.scrollIntoView({ block: "start" });
   // The button that was pressed is gone, so take the keyboard to what replaced it.
   const target = next
     ? $("crumb").querySelector<HTMLElement>("h2")
@@ -443,7 +446,7 @@ function showTip(c: Coal): void {
   const left = box.left + box.width / 2 - map.left - tip.offsetWidth / 2;
   const above = box.top - map.top - tip.offsetHeight - 8;
   tip.style.left = `${Math.max(0, Math.min(left, map.width - tip.offsetWidth))}px`;
-  tip.style.top = `${above + map.top < 0 ? box.bottom - map.top + 8 : above}px`;
+  tip.style.top = `${above + map.top < BAR_HEIGHT ? box.bottom - map.top + 8 : above}px`;
 }
 
 function setupMap(): void {

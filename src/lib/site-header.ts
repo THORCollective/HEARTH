@@ -40,6 +40,9 @@ export const HEADER_PAGES: readonly string[] = [
 const icon = (paths: string) =>
   `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="${paths}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
+// Runs as the bar arrives, so the key is right from the start and nothing shifts.
+const KEY_NAME = `if(!/Mac|iPhone|iPad/.test(navigator.platform))document.querySelector("#site-search kbd").textContent="Ctrl K"`;
+
 /** The bar for one page, e.g. renderSiteHeader("actors.html"). */
 export function renderSiteHeader(page: string): string {
   if (!HEADER_PAGES.includes(page)) {
@@ -65,7 +68,7 @@ export function renderSiteHeader(page: string): string {
   <nav class="site-bar-nav" id="site-nav" aria-label="HEARTH pages">
     ${links.join("\n    ")}
   </nav>
-  <a class="site-bar-button" id="site-search" href="${search}" aria-label="Search hunts" aria-keyshortcuts="/ Meta+K Control+K">${icon("M13 13l4 4M14.500 8.750a5.750 5.750 0 1 1-11.500 0a5.750 5.750 0 0 1 11.500 0Z")}<span>Search</span><kbd>/</kbd></a>
+  <a class="site-bar-button" id="site-search" href="${search}" aria-label="Search hunts" aria-keyshortcuts="Meta+K Control+K">${icon("M13 13l4 4M14.500 8.750a5.750 5.750 0 1 1-11.500 0a5.750 5.750 0 0 1 11.500 0Z")}<span>Search</span><kbd>⌘K</kbd></a>
   <a class="site-bar-button" id="site-submit" href="${submit}"${current(SUBMIT)}>Submit<span>&nbsp;a hunt</span></a>
-</div></header>`;
+</div><script>${KEY_NAME}</script></header>`;
 }
