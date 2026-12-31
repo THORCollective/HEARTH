@@ -503,7 +503,8 @@ function setupMap(): void {
     dialog().close();
     setPanelStop();
     if (picked && !NARROW.matches) showDetails(techniqueHtml(picked.technique));
-    else showGaps();
+    // A pick has no panel to show in here, and resizing shouldn't open the dialog.
+    else unpick();
   });
 }
 
