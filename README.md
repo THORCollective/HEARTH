@@ -154,7 +154,7 @@ Maintainers reviewing submissions: see **[Review-Process.md](/Keepers/Review-Pro
 <details>
 <summary><strong>Built With</strong></summary>
 
-- **Frontend**: TypeScript and CSS built with Vite; the hunt database page (`index.html`) uses React loaded in the browser
+- **Frontend**: TypeScript and CSS built with Vite
 - **Backend & Automation**: GitHub Actions, Python, Claude (Anthropic) API, OpenAI API, SQLite
 - **Hosting**: GitHub Pages
 
