@@ -71,6 +71,8 @@ let hunts: LibraryHunt[] = [];
 let tacticNames: string[] = [];
 let rows: LibraryHunt[] = [];
 let rowsShown = 0;
+/** False until the hunts load, so nothing redraws over the loading or error message. */
+let ready = false;
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -300,7 +302,7 @@ function refilter(): void {
 
 function setQuery(q: string): void {
   filters.query = q;
-  refilter();
+  if (ready) refilter();
 }
 
 function onButton(id: string, handle: (button: HTMLButtonElement) => void): void {
@@ -497,6 +499,7 @@ async function init(): Promise<void> {
   applyLink();
   // Reading a size makes the browser lay out the zero-height flames, so the first draw animates.
   void $("fire").offsetWidth;
+  ready = true;
   draw();
   setupList();
   centerFire();

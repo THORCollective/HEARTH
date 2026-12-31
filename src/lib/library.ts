@@ -248,19 +248,20 @@ export function titleHtml(text: string, words: string[] = []): string {
 
 /** titleHtml plus the bold, emphasis and links that "why" bullets use. */
 export function whyHtml(text: string, words: string[] = []): string {
-  const plainLinks = text
+  // Set code aside first: a regex or glob in it can look like a link or bold.
+  // Bold still runs over the whole line, since it often wraps code.
+  const code: string[] = [];
+  return text
+    .replace(/`[^`]*`/g, (span) => `\uE000${code.push(span) - 1}\uE001`)
     .replace(/\[\[([^\]]+)\]\]/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
-  return titleHtml(plainLinks, words)
-    .split(/(<code>.*?<\/code>)/)
-    .map((part, i) =>
-      i % 2
-        ? part
-        : part.replace(
-            /(^|[\s(\u201c])\*([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g,
-            "$1<em>$2</em>",
-          ),
-    )
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .split(/(\uE000\d+\uE001)/)
+    .map((part, i) => (i % 2 ? part : titleHtml(part, words)))
     .join("")
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    .replace(
+      /(^|[\s(\u201c])\*([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g,
+      "$1<em>$2</em>",
+    )
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\uE000(\d+)\uE001/g, (_, n: string) => titleHtml(code[Number(n)], words));
 }

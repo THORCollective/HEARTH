@@ -169,4 +169,13 @@ describe("titleHtml and whyHtml", () => {
     expect(titleHtml("a ` b")).toBe("a ` b");
     expect(whyHtml("see [[H266]] and [docs](https://example.com)")).toBe("see H266 and docs");
   });
+
+  it("leaves markdown-looking text inside code alone, and still bolds around code", () => {
+    expect(whyHtml("Match `[a-z](foo)`")).toBe("Match <code>[a-z](foo)</code>");
+    expect(whyHtml("Use `**/*.dll` and **important**")).toBe(
+      "Use <code>**/*.dll</code> and <strong>important</strong>",
+    );
+    expect(whyHtml("As in `[[H166]]`")).toBe("As in <code>[[H166]]</code>");
+    expect(whyHtml("**`x` is bold**")).toBe("<strong><code>x</code> is bold</strong>");
+  });
 });
