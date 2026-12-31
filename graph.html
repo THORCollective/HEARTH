@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEARTH — Coverage Map</title>
+<meta name="description" content="HEARTH's hunts, drawn on the MITRE ATT&amp;CK techniques they look for. See where the community hunts and which techniques have no hunt yet." />
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-B4FE1Q174V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-B4FE1Q174V');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Same purples and type as the other pages, plus a fire color for each category. */
+:root{
+  --bg:oklch(0.16 0.020 300); --raise:oklch(0.20 0.024 300); --pick:oklch(0.25 0.045 300);
+  --line:oklch(0.30 0.028 300); --edge:oklch(0.42 0.035 300);
+  --fg:oklch(0.965 0.012 300); --soft:oklch(0.82 0.020 300); --dim:oklch(0.71 0.028 300);
+  --purple:oklch(0.66 0.220 300); --lilac:oklch(0.82 0.130 308);
+  --Flames:oklch(0.82 0.150 68); --Embers:oklch(0.69 0.195 25); --Alchemy:oklch(0.82 0.120 182);
+  --serif:"Instrument Serif","Times New Roman",serif;
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:90px}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:32px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.i{width:20px;height:20px;flex:none;display:block}
+.Flames{color:var(--Flames)}.Embers{color:var(--Embers)}.Alchemy{color:var(--Alchemy)}
+
+/* Top bar */
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.mark,.orb,.btn{flex:none}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 25px/1 var(--serif)}
+.orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 65%,oklch(0.80 0.150 310),var(--purple) 45%,oklch(0.38 0.16 295) 75%);box-shadow:0 0 14px oklch(0.66 0.22 300 / .55)}
+.nav{display:flex;gap:2px}
+.nav a{padding:8px 12px;border-radius:99px;text-decoration:none;color:var(--soft);font-size:14px}
+.nav .narrow{display:none}
+.nav a:hover{color:var(--fg);background:var(--raise)}
+.nav a[aria-current]{color:var(--fg);background:var(--pick)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:none;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--raise);border-color:var(--dim)}
+.btn.go{border-color:transparent;color:#fff;font-weight:600;background:oklch(0.56 0.225 300)}
+.btn.go:hover{background:oklch(0.58 0.225 300)}
+.top .btn.go{margin-left:auto}
+.btn i{font-style:normal}
+#menu{display:none;width:44px;padding:0;min-height:44px}
+
+/* Heading */
+.intro{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 40px;padding-block:22px 16px}
+h1{font:400 38px/1.05 var(--serif);margin:0 0 6px;letter-spacing:-.005em}
+.intro p{margin:0;color:var(--soft);max-width:68ch}
+.intro b{color:var(--fg);font-weight:500}
+.textlink{border:0;background:none;padding:0;color:var(--lilac);text-decoration:underline;text-underline-offset:3px;text-align:left}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--soft)}
+.key li{white-space:nowrap;display:flex;align-items:center;gap:7px}
+.key b{color:var(--fg);font-weight:500}
+.key i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.key .ring{width:13px;height:13px;background:none;border:1.5px solid var(--soft)}
+
+/* Map */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:32px;align-items:start;padding-bottom:56px}
+.crumb{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.crumb h2{font:400 30px/1.1 var(--serif);margin:0;outline:0}
+.crumb p{margin:0;color:var(--soft)}
+#map{position:relative;min-height:320px}
+#map svg{display:block;width:100%;overflow:visible}
+.region{position:absolute;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:10px 0 6px}
+.region b{display:block;font:400 21px/1.1 var(--serif);white-space:nowrap}
+.region span{font-size:13px;color:var(--dim)}
+.region:hover{border-color:var(--lilac)}
+.region:hover b{color:var(--lilac)}
+.coal{cursor:pointer;outline:0}
+.moves .coal{transition:transform .5s cubic-bezier(.2,.8,.3,1),opacity .2s}
+.coal .bed{fill:var(--raise);transition:fill .15s}
+.coal .hit{fill:transparent}
+.coal .halo{fill:none;stroke:none;stroke-width:2}
+.coal path{fill:none;stroke:currentColor;stroke-width:5.6;stroke-linecap:round}
+.coal.gap .bed{fill:none;stroke:var(--soft);stroke-width:1.5}
+.coal text{font:500 13px/1 var(--sans);fill:var(--soft);text-anchor:middle}
+.coal.gap text{fill:var(--dim)}
+.coal:hover .bed{fill:var(--pick)}
+.coal:hover text,.coal.on text{fill:var(--fg)}
+.coal.on .halo{stroke:var(--fg)}
+.coal:focus-visible .halo{stroke:var(--lilac);stroke-width:3}
+#map.picked .coal:not(.on,.with,:hover,:focus-visible){opacity:.3}
+.tie{fill:none;stroke:var(--lilac);stroke-linecap:round;opacity:.75;pointer-events:none}
+.tip{position:absolute;z-index:4;pointer-events:none;max-width:240px;background:oklch(0.29 0.045 300);border-radius:8px;padding:7px 11px;font-size:14px;line-height:1.35;box-shadow:0 6px 20px oklch(0 0 0 / .4)}
+.tip b{display:block;font-weight:500}
+.tip span{color:var(--soft);font-size:13px}
+.note{padding:56px 0;color:var(--soft)}
+.note b{display:block;font:400 28px/1.2 var(--serif);color:var(--fg);margin-bottom:6px}
+
+/* Reading panel */
+aside{align-self:stretch}
+.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:var(--raise);border-radius:14px;padding:20px 22px 24px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.title{font:400 27px/1.14 var(--serif);margin:0;overflow-wrap:anywhere}
+.more{margin:8px 0 0;color:var(--soft)}
+.acts{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+h3{font-size:15px;font-weight:600;margin:22px 0 6px}
+.list{list-style:none;margin:0;padding:0}
+.more+.list{margin-top:16px}
+.list li{border-top:1px solid var(--line)}
+.list :is(a,button){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;width:100%;min-height:40px;padding:9px 0;border:0;background:none;text-align:left;text-decoration:none;font-size:14.5px;line-height:1.35}
+.list :is(a,button):hover{color:var(--lilac)}
+.list small{font:400 13px/1.4 var(--mono);color:var(--dim)}
+.list .plain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:8px 0;font-size:14.5px;line-height:1.35}
+.hunts a{grid-template-columns:20px minmax(0,1fr) auto;align-items:start}
+code{font:400 .86em var(--mono);overflow-wrap:anywhere}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--fg)}
+dialog .back{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;z-index:1}
+#sheet{padding:18px 20px 48px;max-width:680px;margin:0 auto}
+
+@media(max-width:1180px){
+  .work{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;max-height:none}
+}
+@media(max-width:1080px){
+  .top .btn.go{order:1}
+  #menu{display:inline-flex;order:2}
+  .nav{display:none;position:absolute;z-index:9;top:56px;left:0;right:0;background:var(--raise);border-bottom:1px solid var(--line);flex-direction:column;padding:8px 20px 14px}
+  .nav.open{display:flex}
+  .nav a{min-height:46px;display:flex;align-items:center;font-size:16px;border-radius:8px}
+}
+@media(max-width:640px){
+  .wrap{padding-inline:16px}
+  .top .wrap{gap:10px}
+  .top .btn.go{padding:0 14px}
+  .btn.go i{display:none}
+  h1{font-size:36px}
+  .region b{font-size:19px}
+  .panel{padding:18px 16px 20px}
+}
+@media(max-width:350px){.nav .narrow{display:flex}.top .btn.go{display:none}#menu{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="Flames" viewBox="0 0 24 24"><path fill="currentColor" d="M12.500 1.500c.6 4.300 6.700 6.900 6.700 13.200a7.200 7.200 0 0 1-14.400 0c0-3 1.500-5 3-6.700.3 1.900 1 3 2.100 3.700C9.500 7.900 10.300 4.300 12.500 1.500Z"/></symbol>
+    <symbol id="Embers" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.500 18.500 4.500 12l5-3.500 6.500 1 5.500 4.500-.8 5.500-4.200 2.500H6zM9.200 11.300l-1 3.900 3.400 1.700 1 3.200 1.300-.4-1.100-3.900-3.100-1.500.8-2.700zM15.300 12l-.8 2.900 3.600 1.500.4-1.200-2.500-1 .5-1.900z"/><circle cx="8.500" cy="4" r="1.500" fill="currentColor"/><circle cx="15.500" cy="5.200" r="1.100" fill="currentColor"/></symbol>
+    <symbol id="Alchemy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.500 2.500h7M10 2.500V9l-5.700 9.300a2.100 2.100 0 0 0 1.800 3.200h11.800a2.100 2.100 0 0 0 1.800-3.200L14 9V2.500"/><path fill="currentColor" d="M8.300 14h7.400l2.900 4.800c.4.700 0 1.400-.7 1.400H6.100c-.7 0-1.100-.7-.7-1.400z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top"><div class="wrap">
+  <a class="mark" href="home.html"><span class="orb"></span>HEARTH</a>
+  <button class="btn" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.500h14M3 10h14M3 14.500h14" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>
+  <nav class="nav" id="nav" aria-label="HEARTH pages">
+    <a href="home.html">Home</a>
+    <a href="index.html">Library</a>
+    <a href="coverage.html" aria-current="true">Coverage</a>
+    <a href="actors.html">Actors</a>
+    <a href="context-graph.html">Context</a>
+    <a class="narrow" href="submit.html">Submit a hunt</a>
+    <a href="https://github.com/THORCollective/HEARTH" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <a class="btn go" href="submit.html">Submit<i>&nbsp;a hunt</i></a>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Coverage map</h1>
+        <p id="summary">Each dot is a hunt, and a hunt sits on every ATT&amp;CK technique it names.</p>
+      </div>
+      <ul class="key" id="key" aria-label="What the marks mean"></ul>
+    </div>
+    <p class="sr" id="live" role="status"></p>
+    <div class="work">
+      <section aria-label="Map of hunts by ATT&amp;CK technique">
+        <div class="crumb" id="crumb" hidden></div>
+        <div id="map"><p class="note">Loading hunts</p></div>
+      </section>
+      <aside aria-label="Details"><div class="panel" id="panel" role="region" aria-label="Technique details" tabindex="-1" hidden></div></aside>
+    </div>
+  </div>
+</main>
+
+<dialog id="dialog" aria-labelledby="sheet-title"><div class="back"><button type="button" class="btn" id="back">Back to the map</button></div><div id="sheet"></div></dialog>
+
+<script type="module" src="/src/coverage-map.ts"></script>
+</body>
+</html>
