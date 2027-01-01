@@ -41,7 +41,9 @@ export interface ActorMentionsData {
 }
 
 /* ─────────────────────────────────────────────
-   MITRE Enterprise kill-chain tactic order
+   MITRE Enterprise tactics in matrix order. One that ATT&CK adds later goes
+   last in an actor's heatmap until it gets its place here, which
+   scripts/tests/context-graph-data.test.ts asks for.
    ───────────────────────────────────────────── */
 
 export const KILL_CHAIN_TACTICS: readonly string[] = [
@@ -51,7 +53,8 @@ export const KILL_CHAIN_TACTICS: readonly string[] = [
   "Execution",
   "Persistence",
   "Privilege Escalation",
-  "Defense Evasion",
+  "Stealth",
+  "Defense Impairment",
   "Credential Access",
   "Discovery",
   "Lateral Movement",
@@ -350,7 +353,8 @@ export function computeTacticCoverage(
     }
   }
 
-  return KILL_CHAIN_TACTICS.map((tactic) => ({
+  const added = [...usedPerTactic.keys()].filter((t) => !KILL_CHAIN_TACTICS.includes(t)).sort();
+  return [...KILL_CHAIN_TACTICS, ...added].map((tactic) => ({
     tactic,
     techniquesUsed: usedPerTactic.get(tactic)?.size ?? 0,
     techniquesCovered: coveredPerTactic.get(tactic)?.size ?? 0,

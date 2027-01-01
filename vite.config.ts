@@ -1,34 +1,48 @@
 import { defineConfig, type Plugin } from 'vite';
 import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
+import { assertWhole, buildContextGraph } from './src/lib/context-graph';
 import { computeSiteStats } from './src/lib/site-stats';
 import { HEADER_SLOT, renderSiteHeader } from './src/lib/site-header';
 
-// Serves /site-stats.json: the site-wide headline counts, computed once from
-// public/hunts-data.json + public/mitre-matrix.json by src/lib/site-stats.ts,
-// so every page shows the same numbers. Built into dist/ on `vite build`;
+const publicJson = (name: string) =>
+  JSON.parse(readFileSync(resolve(__dirname, 'public', name), 'utf8'));
+
+// Serves JSON worked out from the files in public/. Built into dist/ on
+// `vite build`, which runs on every push to main, so a merged hunt is in it;
 // computed per request by the dev server so edits show up without a restart.
-function siteStats(): Plugin {
-  const compute = () =>
-    JSON.stringify(
-      computeSiteStats(
-        JSON.parse(readFileSync(resolve(__dirname, 'public/hunts-data.json'), 'utf8')),
-        JSON.parse(readFileSync(resolve(__dirname, 'public/mitre-matrix.json'), 'utf8')),
-      ),
-    );
+function derivedJson(fileName: string, compute: () => unknown): Plugin {
   return {
-    name: 'hearth-site-stats',
+    name: `hearth-${fileName}`,
     configureServer(server) {
-      server.middlewares.use('/site-stats.json', (_req, res) => {
+      server.middlewares.use(`/${fileName}`, (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
-        res.end(compute());
+        res.end(JSON.stringify(compute()));
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'site-stats.json', source: compute() });
+      this.emitFile({ type: 'asset', fileName, source: JSON.stringify(compute()) });
     },
   };
 }
+
+// The site-wide headline counts, so every page shows the same numbers.
+const siteStats = () =>
+  derivedJson('site-stats.json', () =>
+    computeSiteStats(publicJson('hunts-data.json'), publicJson('mitre-matrix.json')),
+  );
+
+// The Context Graph: the whole library joined to ATT&CK's actors and campaigns.
+const contextGraph = () =>
+  derivedJson('context-graph.json', () =>
+    assertWhole(buildContextGraph({
+      hunts: publicJson('hunts-data.json'),
+      matrix: publicJson('mitre-matrix.json'),
+      actorGraph: publicJson('context-graph-data.json'),
+      mentions: publicJson('actor-mentions.json').mentions,
+      sources: publicJson('datasource-mapping.json').categories,
+    })),
+  );
 
 // Writes the one top bar (src/lib/site-header.ts) into every page, with its
 // stylesheet and script. It is in the HTML the browser gets, so it doesn't pop
@@ -57,7 +71,7 @@ function siteHeader(): Plugin {
 
 export default defineConfig({
   root: '.',
-  plugins: [siteStats(), siteHeader()],
+  plugins: [siteStats(), contextGraph(), siteHeader()],
   publicDir: 'public',
 
   build: {

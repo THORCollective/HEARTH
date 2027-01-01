@@ -269,18 +269,24 @@ describe("coverage_gaps", () => {
   });
 
   it("counts an actor's revoked technique ids as their replacements", async () => {
-    // Profiles that still list T1562.001 mean T1685 (Disable or Modify Tools).
-    const holder = [...data.actors.actorTechniques].find(([, s]) => s.has("T1562.001") && !s.has("T1685"));
-    expect(holder).toBeDefined();
-    const [id, raw] = holder!;
-    const mapped = new Set([...raw].map((x) => (data.revokedBy.get(x) ?? x).split(".")[0]));
-    const inTactic = data.techniques.filter(
-      (x) => !x.id.includes(".") && mapped.has(x.id) && x.tactic_shortnames?.includes("defense-impairment"),
-    );
-    expect(inTactic.map((x) => x.id)).toContain("T1685");
-    const out = (await call("coverage_gaps", { actor: id.replace(/^actor:/, ""), tactic: "Defense Impairment" }))
-      .structuredContent;
-    expect(out.techniques_in_scope).toBe(inTactic.length);
+    // A profile that still lists T1562.001 means T1685 (Disable or Modify Tools).
+    // The published file lists only live techniques, so give one actor the old id.
+    const id = "actor:G0016";
+    const profiles = data.actors.actorTechniques;
+    const before = profiles.get(id)!;
+    const raw = new Set([...before].filter((t) => t !== "T1685")).add("T1562.001");
+    profiles.set(id, raw);
+    try {
+      const mapped = new Set([...raw].map((x) => (data.revokedBy.get(x) ?? x).split(".")[0]));
+      const inTactic = data.techniques.filter(
+        (x) => !x.id.includes(".") && mapped.has(x.id) && x.tactic_shortnames?.includes("defense-impairment"),
+      );
+      expect(inTactic.map((x) => x.id)).toContain("T1685");
+      const out = (await call("coverage_gaps", { actor: "G0016", tactic: "Defense Impairment" })).structuredContent;
+      expect(out.techniques_in_scope).toBe(inTactic.length);
+    } finally {
+      profiles.set(id, before);
+    }
   });
 
   it("keeps hunts_for_actor's gaps on current hunts even with include_retired", async () => {
