@@ -1,18 +1,16 @@
 name: Refresh Actor Coverage Data
 
-# Monthly refresh of the MITRE-derived actor coverage data:
+# Monthly refresh of the MITRE-derived data:
 #   - public/mitre-matrix.json        (tactics + techniques, from ATT&CK STIX)
-#   - public/context-graph-data.json  (actor → technique profiles, mitre_techniques)
+#   - public/context-graph-data.json  (threat actors, campaigns and their techniques)
 #
-# This pulls newer MITRE ATT&CK attributions and picks up newly-relevant actors.
-# It deliberately does NOT run Phase 1 (enrich-context-graph.cjs): that rebuilds
-# the hunt/technique core from hunt-markdown tags, which currently under-counts
-# techniques (~12 vs the 101 in the committed graph) and would collapse coverage.
-# Phase 2a runs on top of the existing committed graph, preserving the technique
-# universe while refreshing the actor layer.
+# Neither file holds hunts. The Context Graph joins them to the library when the
+# site is built (src/lib/context-graph.ts), so a new hunt needs nothing from here.
+# Which hunts name a new actor is worked out when the next hunt is merged
+# (scripts/build_actor_mentions.py, from rebuild_hunts_data.py).
 #
-# Note: Phase 2a's merge is additive — it adds new actors but never removes ones
-# that stop being relevant, so the actor set can drift slowly over time.
+# Both files are rewritten whole, so actors that ATT&CK retires go too. The
+# script stops without writing if the download has lost a fifth of them.
 
 on:
   schedule:
@@ -67,7 +65,7 @@ jobs:
       - name: Rebuild MITRE matrix (tactics + techniques)
         run: python scripts/build_mitre_matrix.py
 
-      - name: Refresh actor profiles (Phase 2a)
+      - name: Refresh threat actors and campaigns
         run: node scripts/enrich-phase2a.cjs
 
       - name: Check for changes

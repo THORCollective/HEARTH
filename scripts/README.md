@@ -77,10 +77,10 @@ These regenerate the JSON the GitHub Pages site reads. `build_hunt_database.py` 
 | `build_mitre_matrix.py`     | `public/mitre-matrix.json`                                | `refresh-actor-graph.yml`  |
 | `build_actor_mentions.py`   | `public/actor-mentions.json`                              | `rebuild_hunts_data.py`    |
 | `build_datasource_map.py`   | `public/datasource-mapping.json`                          | manual                     |
-| `enrich-context-graph.cjs`  | `public/context-graph-data.json`                          | manual                     |
-| `enrich-phase2a.cjs`        | adds threat actor and campaign nodes to the context graph | `refresh-actor-graph.yml`  |
-| `extract-intel-sources.cjs` | adds CVEs and advisory links to the context graph         | manual                     |
+| `enrich-phase2a.cjs`        | `public/context-graph-data.json`: actors and campaigns    | `refresh-actor-graph.yml`  |
 | `fetch_activity.cjs`        | `public/activity.json`                                    | `static.yml`               |
+
+The Context Graph page reads `/context-graph.json`, which no script writes: `vite build` makes it from `hunts-data.json`, `mitre-matrix.json`, `datasource-mapping.json` and `context-graph-data.json` (`src/lib/context-graph.ts`), so it always holds the whole library.
 
 `build_mitre_matrix.py` and `enrich-phase2a.cjs` consume `data/enterprise-attack.json` (ATT&CK STIX). `fetch_activity.cjs` reads `GITHUB_TOKEN` and `HEARTH_REPO`, and runs at build time so visitors never hit the GitHub API directly.
 
