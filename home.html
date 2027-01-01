@@ -917,6 +917,19 @@
         font-style: italic;
         color: var(--ember-2);
       }
+      .feature h3.long {
+        font-size: 36px;
+        line-height: 1.08;
+      }
+      .feature h3.longest {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .feature code {
+        font-family: var(--mono);
+        font-size: 0.82em;
+        overflow-wrap: anywhere;
+      }
       .feature .by {
         font-family: var(--mono);
         font-size: 12px;
@@ -932,6 +945,34 @@
         line-height: 1.6;
         color: var(--fg-mute);
         margin: 0;
+      }
+      .feature ul {
+        margin: 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 10px;
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--fg-mute);
+      }
+      .feature li::marker {
+        color: var(--ember);
+      }
+      .feature .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .feature .btn {
+        align-self: flex-start;
+        margin-top: 8px;
+      }
+      .feature .tested {
+        font-size: 14px;
+      }
+      .feature .tested a {
+        color: var(--ember-2);
+        border-bottom: 1px solid var(--line);
       }
       .feature .right h5 {
         font-family: var(--mono);
@@ -957,12 +998,6 @@
       }
       .feature pre .k {
         color: var(--ember-2);
-      }
-      .feature pre .s {
-        color: oklch(0.84 0.12 160);
-      }
-      .feature pre .c {
-        color: var(--fg-dim);
       }
 
       /* library */
@@ -1066,6 +1101,8 @@
       }
       .search input {
         flex: 1;
+        min-width: 0;
+        appearance: none;
         background: transparent;
         border: 0;
         outline: 0;
@@ -1449,10 +1486,10 @@
         }
         .lib-head,
         .lib-row {
-          grid-template-columns: 1fr 60px;
+          grid-template-columns: 1fr 24px;
         }
-        .lib-head > div:nth-child(2),
-        .lib-row .badge {
+        .lib-head > div:nth-child(5),
+        .lib-row > div:nth-child(5) {
           display: none;
         }
         .lib-foot {
@@ -1714,14 +1751,14 @@
             <div class="pane-head">
               <div class="dots"><i></i><i></i><i></i></div>
               <span class="ti"
-                >hearth pipeline · run-2049 · 00:00:14 elapsed</span
+                >hearth pipeline · example run</span
               >
             </div>
             <div class="pane-body">
               <p>
                 <span class="dim">$</span> hearth ingest
                 <span class="url"
-                  >https://mandiant.com/resources/blog/apt-living-off-the-land</span
+                  >https://example.com/threat-report</span
                 >
               </p>
               <p class="dim">
@@ -1753,7 +1790,7 @@
                 <span class="ok">&#10003;</span> hypothesis drafted · 312 words
                 · PEAK = <span style="color: var(--ember-2)">Flames</span>
               </p>
-              <p class="dim">→ checking 162 hunts for similarity…</p>
+              <p class="dim">→ checking {{ hunts }} hunts for similarity…</p>
               <p>
                 <span class="warn">!</span> 2 weak matches found ·
                 <span class="dim">jaccard 0.31, 0.27</span>
@@ -1791,7 +1828,7 @@
               <div class="h-attck">
                 <div><b>Tactic</b><span>Persistence</span></div>
                 <div><b>Technique</b><span>T1547.001</span></div>
-                <div><b>Sub-tech</b><span>T1574.002</span></div>
+                <div><b>Also</b><span>T1574.001</span></div>
               </div>
               <div style="display: flex; gap: 8px; margin-top: 18px">
                 <a
@@ -1852,7 +1889,7 @@
             </div>
             <div class="hypothesis">
               <div class="h-id">
-                live · drawn from public/context-graph-data.json
+                live · matched to today's library
               </div>
               <h3 class="h-title">
                 Match HEARTH to <em>your</em> threat model.
@@ -2058,61 +2095,16 @@
           </p>
         </div>
 
-        <!-- Featured -->
-        <div class="feature">
-          <div class="left">
-            <span class="stamp">Hunt of the week · 19 May 2026</span>
-            <h3>OAuth token <em>replay</em> across tenant boundaries.</h3>
-            <div class="by">
-              by <b>L. Proehl</b> · reviewed by <b>S. Marrone</b> · 14 forks
-            </div>
-            <p>
-              A stolen refresh token is replayed from a new ASN within minutes
-              of issuance, against a tenant the original user has never
-              accessed. The hypothesis: legitimate token use clusters tightly by
-              ASN and geography within the first 24 hours — replay shows up as a
-              sharp deviation.
-            </p>
-            <div style="display: flex; gap: 8px">
-              <span class="tag flame">Flames</span>
-              <span class="tag" style="color: var(--fg-mute)">T1550.001</span>
-              <span class="tag" style="color: var(--fg-mute)">Entra ID</span>
-              <span class="tag" style="color: var(--fg-mute)">Cloud</span>
-            </div>
-            <a
-              class="btn primary"
-              style="align-self: flex-start; margin-top: 8px"
-              href="index.html"
-              >Open full hunt →</a
-            >
-          </div>
-          <div class="right">
-            <h5>Detection query · KQL</h5>
-            <pre><span class="c">// Token replay outside expected ASN cluster</span>
-SigninLogs
-| <span class="k">where</span> ResultType == <span class="s">"0"</span>
-| <span class="k">where</span> AuthenticationProtocol == <span class="s">"oAuth2"</span>
-| <span class="k">summarize</span>
-    asns = make_set(NetworkLocationDetails),
-    first = min(TimeGenerated)
-  <span class="k">by</span> UserId, SessionId
-| <span class="k">where</span> array_length(asns) &gt; <span class="s">1</span>
-| <span class="k">where</span> first &gt; ago(<span class="s">24h</span>)
-| <span class="k">project</span> UserId, SessionId, asns, first</pre>
-            <h5 style="margin-top: 6px">Required data</h5>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px">
-              <span class="tag">SigninLogs</span>
-              <span class="tag">AADNonInteractive</span>
-              <span class="tag">CloudAppEvents</span>
-            </div>
-          </div>
-        </div>
+        <!-- hunt-of-the-week -->
 
         <!-- Search + library table -->
         <div style="margin-top: 48px">
           <div class="search">
-            <span class="mono dim">&#8984;K</span>
-            <input placeholder='Try "persistence baseline" or "LOLBIN"' />
+                        <input
+              type="search"
+              aria-label="Search hunts"
+              placeholder='Try "persistence baseline" or "LOLBIN"'
+            />
             <div class="chips">
               <span class="chip on" data-cat="">All</span>
               <span class="chip" data-cat="Flames">Flames</span>
@@ -2187,10 +2179,10 @@ SigninLogs
                   <span style="color: var(--fg)">network, appliance</span>
                 </p>
                 <p>
-                  runnable now : <span class="ok">9 hunts</span> · 83 more need
+                  runnable now : <span class="ok">{{ exampleFull }} hunts</span> · {{ examplePartial }} more need
                   another source
                 </p>
-                <p>coverage : 55 / 81 ATT&amp;CK techniques</p>
+                <p>coverage : {{ exampleCovered }} / {{ exampleTechniques }} ATT&amp;CK techniques</p>
               </div>
             </div>
           </div>
@@ -2266,7 +2258,7 @@ SigninLogs
 
         <div class="keepers">
           <div class="leader">
-            <h5><span>Top contributors · 90 days</span><span>Hunts</span></h5>
+            <h5><span>Top contributors · all time</span><span>Hunts</span></h5>
 
             <!-- populated by home.ts -->
             <div id="leaderboard-rows"></div>
@@ -2411,7 +2403,7 @@ SigninLogs
         </div>
         <div class="foot-end">
           <span>HEARTH · <em>Keep it burning.</em></span>
-          <span>&#169; 2026 THOR Collective · MIT licensed</span>
+          <span>&#169; {{ year }} THOR Collective · MIT licensed</span>
         </div>
       </div>
     </footer>

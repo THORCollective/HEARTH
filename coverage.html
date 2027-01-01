@@ -227,8 +227,8 @@
       <h2 class="view-title">ATT&amp;CK Heatmap</h2>
       <p class="view-desc">Every MITRE technique colored by how many community hunts cover it. Filter by PEAK category. Click a cell to see the hunts — or the gap.</p>
       <div class="view-meta">
-        <span class="view-chip">15 tactics</span>
-        <span class="view-chip">697 techniques</span>
+        <span class="view-chip">{{ attackTactics }} tactics</span>
+        <span class="view-chip">{{ attackTechniques }} techniques</span>
         <span class="view-chip">Gap-driven</span>
       </div>
       <div class="view-cta">Open the heatmap →</div>
@@ -262,7 +262,7 @@
         <ul>
           <li><a href="submit.html">Submit CTI link</a></li>
           <li><a href="submit.html">Manual submission</a></li>
-          <li><a href="https://github.com/THORCollective/HEARTH/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener">Contributor guide</a></li>
+          <li><a href="https://github.com/THORCollective/HEARTH/blob/main/Keepers/CONTRIBUTING.md" target="_blank" rel="noopener">Contributor guide</a></li>
           <li><a href="https://github.com/THORCollective/HEARTH/issues" target="_blank" rel="noopener">Open issues</a></li>
         </ul>
       </div>
@@ -277,7 +277,7 @@
     </div>
     <div class="foot-end">
       <span>HEARTH · <em>Keep it burning.</em></span>
-      <span>© 2026 THOR Collective · MIT licensed</span>
+      <span>© {{ year }} THOR Collective · MIT licensed</span>
     </div>
   </div>
 </footer>

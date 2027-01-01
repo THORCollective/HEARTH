@@ -3,6 +3,8 @@ import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
 import { assertWhole, buildContextGraph } from './src/lib/context-graph';
 import { computeSiteStats } from './src/lib/site-stats';
+import { FEATURED_SLOT, pickFeaturedHunt, renderFeaturedHunt } from './src/lib/featured-hunt';
+import { fillFacts, hasFacts, pageFacts } from './src/lib/page-facts';
 import { HEADER_SLOT, renderSiteHeader } from './src/lib/site-header';
 
 const publicJson = (name: string) =>
@@ -69,9 +71,45 @@ function siteHeader(): Plugin {
   };
 }
 
+// Fills in what the pages used to have typed into them and nobody kept current:
+// {{ numbers }} (src/lib/page-facts.ts) and the home page's Hunt of the week
+// (src/lib/featured-hunt.ts).
+function currentContent(): Plugin {
+  return {
+    name: 'hearth-current-content',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, { path }) {
+        const page = basename(path);
+        if (page === 'home.html') html = fillFeaturedHunt(html);
+        if (!hasFacts(html)) return html;
+        return fillFacts(html, pageFacts({
+          hunts: publicJson('hunts-data.json'),
+          matrix: publicJson('mitre-matrix.json'),
+          actorGraph: publicJson('context-graph-data.json'),
+          mentions: publicJson('actor-mentions.json'),
+          sources: publicJson('datasource-mapping.json'),
+        }), page);
+      },
+    },
+  };
+}
+
+function fillFeaturedHunt(html: string): string {
+  if (html.split(FEATURED_SLOT).length !== 2) throw new Error(`home.html needs ${FEATURED_SLOT} exactly once`);
+  const pick = pickFeaturedHunt(publicJson('hunts-data.json'));
+  if (!pick) throw new Error('No hunt has a tested rule, so there is no Hunt of the week');
+  const names = new Map<string, string>(
+    publicJson('datasource-mapping.json').categories.map((c: { id: string; name: string }) => [c.id, c.name]),
+  );
+  const rule = readFileSync(resolve(__dirname, pick.hunt.validation!.rule!), 'utf8');
+  const sources = (pick.hunt.data_source_categories ?? []).map((id) => names.get(id) ?? id);
+  return html.replace(FEATURED_SLOT, () => renderFeaturedHunt(pick, rule, sources));
+}
+
 export default defineConfig({
   root: '.',
-  plugins: [siteStats(), contextGraph(), siteHeader()],
+  plugins: [siteStats(), contextGraph(), currentContent(), siteHeader()],
   publicDir: 'public',
 
   build: {

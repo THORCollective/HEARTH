@@ -1,6 +1,4 @@
 // Submit page TypeScript entry point
-import './styles/main.css';
-import './styles/pages/submit.css';
 
 const TECHNIQUE_ID_RE = /^T\d{4}(?:\.\d{3})?$/;
 

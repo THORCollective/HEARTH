@@ -1,4 +1,4 @@
-import type { Hunt } from "./types/Hunt";
+import type { Hunt, HuntCategory } from "./types/Hunt";
 import {
   analyzeActor,
   buildCoverage,
@@ -9,9 +9,8 @@ import {
   type MitreMatrixData,
 } from "./lib/actor-matching";
 import { latestWeekSummary } from "./lib/digest";
-import type { SiteStats } from "./lib/site-stats";
-
-const BOTS = new Set(["HEARTH Bot"]);
+import { filterLibrary, sortLibrary, titleHtml, toLibraryHunt, type LibraryHunt } from "./lib/library";
+import { contributorName, type SiteStats } from "./lib/site-stats";
 
 interface ActivityEvent {
   verb: string;
@@ -22,7 +21,9 @@ interface ActivityEvent {
 
 let allHunts: Hunt[] = [];
 let activityEvents: ActivityEvent[] = [];
-let activeCategory = "";
+/** allHunts as the library page lists them, newest first. */
+let libraryHunts: LibraryHunt[] = [];
+let activeCategory: HuntCategory | "" = "";
 let searchQuery = "";
 
 async function renderActorPreview(): Promise<void> {
@@ -148,8 +149,10 @@ async function init() {
 
   // Headline counts come from /site-stats.json (src/lib/site-stats.ts), the one
   // definition every page shares. If it fails, the placeholders stay as "—".
+  let tacticNames: string[] = [];
   try {
     const stats = await fetchJson<SiteStats>("/site-stats.json");
+    tacticNames = stats.tacticNames;
     updateStats(stats);
     updateCategoryCounts(stats);
   } catch (err) {
@@ -176,6 +179,11 @@ async function init() {
     console.error("[HEARTH] renderLeaderboard:", err);
   }
   try {
+    // This list doesn't show log sources, so it needs no ATT&CK source index.
+    libraryHunts = sortLibrary(
+      allHunts.map((h) => toLibraryHunt(h, new Map(), tacticNames, (id) => id)),
+      "newest",
+    );
     renderLibrary();
   } catch (err) {
     console.error("[HEARTH] renderLibrary:", err);
@@ -222,8 +230,7 @@ function buildEmbersGlyph() {
 // ----- Stats -----
 
 function updateStats(stats: SiteStats) {
-  const totalEl = document.getElementById("stat-total");
-  if (totalEl) totalEl.innerHTML = `${stats.hunts}<em>+</em>`;
+  setText("stat-total", String(stats.hunts));
   setText("stat-contributors", String(stats.contributors));
   setText("stat-techniques", String(stats.techniques));
   setText("contributors-blurb", String(stats.contributors));
@@ -234,11 +241,7 @@ function updateStats(stats: SiteStats) {
 function updateCategoryCounts(stats: SiteStats) {
   const { Flames, Embers, Alchemy } = stats.byCategory;
 
-  const flamesEl = document.getElementById("count-flames");
-  if (flamesEl) {
-    const rounded = Math.floor(Flames.hunts / 10) * 10;
-    flamesEl.innerHTML = `${rounded}<span class="dim">+</span>`;
-  }
+  setText("count-flames", String(Flames.hunts));
   setText("flames-foot", `${Flames.hunts} hypotheses · ${Flames.tactics} tactics`);
   setText("count-embers", String(Embers.hunts));
   setText("embers-foot", `${Embers.hunts} explorations · ${Embers.tactics} tactics`);
@@ -369,8 +372,9 @@ function renderLeaderboard() {
     { name: string; link: string; count: number }
   >();
   allHunts.forEach((h) => {
-    const { name, link } = h.submitter;
-    if (BOTS.has(name)) return;
+    const { link } = h.submitter;
+    const name = contributorName(h.submitter.name);
+    if (!name) return;
     const existing = counts.get(name);
     if (existing) {
       existing.count++;
@@ -412,7 +416,7 @@ function setupChips() {
         .querySelectorAll(".chip")
         .forEach((c) => c.classList.remove("on"));
       ch.classList.add("on");
-      activeCategory = ch.dataset.cat ?? "";
+      activeCategory = (ch.dataset.cat ?? "") as HuntCategory | "";
       renderLibrary();
     });
   });
@@ -422,7 +426,7 @@ function setupSearch() {
   const input = document.querySelector<HTMLInputElement>(".search input");
   if (!input) return;
   input.addEventListener("input", () => {
-    searchQuery = input.value.trim().toLowerCase();
+    searchQuery = input.value;
     renderLibrary();
   });
 }
@@ -431,20 +435,13 @@ function renderLibrary() {
   const container = document.getElementById("lib-rows");
   if (!container) return;
 
-  let filtered = allHunts;
-  if (activeCategory)
-    filtered = filtered.filter((h) => h.category === activeCategory);
-  if (searchQuery) {
-    filtered = filtered.filter(
-      (h) =>
-        h.title.toLowerCase().includes(searchQuery) ||
-        h.tactic.toLowerCase().includes(searchQuery) ||
-        h.tags.some((t) => t.toLowerCase().includes(searchQuery)),
-    );
-  }
-
-  const sorted = byIdDesc(filtered);
-  const shown = sorted.slice(0, 6);
+  const filtered = filterLibrary(libraryHunts, {
+    query: searchQuery,
+    category: activeCategory,
+    tactic: "",
+    sources: [],
+  });
+  const shown = filtered.slice(0, 6);
 
   if (shown.length === 0) {
     container.innerHTML = `<div style="padding:24px 22px;font-family:var(--mono);font-size:13px;color:var(--fg-dim)">No hunts matched.</div>`;
@@ -458,27 +455,14 @@ function renderLibrary() {
         ({ Flames: "f", Embers: "e", Alchemy: "a" } as Record<string, string>)[
           h.category
         ] ?? "f";
-      const techTag = (h.tags.find((t) => /^T\d{4}/.test(t)) ?? "—").replace(
-        "_",
-        ".",
-      );
-      const tactic = h.tactic
-        .split(",")[0]
-        .trim()
-        .replace(/\s*\([^)]*\)/g, "")
-        .trim();
-      const handle = extractHandle(h.submitter.link) ?? h.submitter.name;
-
-      return `<div class="lib-row" role="button" tabindex="0"
-  onclick="window.location.href='index.html'"
-  onkeydown="if(event.key==='Enter')window.location.href='index.html'">
-  <div class="name">${esc(h.title)}</div>
+      return `<a class="lib-row" href="index.html?hunt=${encodeURIComponent(h.id)}">
+  <div class="name">${titleHtml(h.lead.replace(/:$/, ""))}</div>
   <div class="cell c3"><span class="badge ${catClass}">${esc(h.category)}</span></div>
-  <div class="cell c4">${esc(techTag)}</div>
-  <div class="cell c5">${esc(tactic)}</div>
-  <div class="cell">${esc(handle)}</div>
+  <div class="cell c4">${esc(h.techniques[0] ?? "—")}</div>
+  <div class="cell c5">${esc(h.tactics[0] ?? "Several")}</div>
+  <div class="cell">${esc(extractHandle(h.contributorUrl) ?? h.contributor)}</div>
   <div class="arrow">&#8594;</div>
-</div>`;
+</a>`;
     })
     .join("");
 
@@ -500,10 +484,6 @@ function updateLibFooter(shown: number, filteredTotal: number) {
 
 function idNum(id: string): number {
   return parseInt(id.replace(/\D/g, ""), 10) || 0;
-}
-
-function byIdDesc(hunts: Hunt[]): Hunt[] {
-  return [...hunts].sort((a, b) => idNum(b.id) - idNum(a.id));
 }
 
 function extractHandle(link: string): string | null {
