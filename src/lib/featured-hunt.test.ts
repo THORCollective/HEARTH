@@ -93,6 +93,7 @@ describe("renderFeaturedHunt", () => {
       submitter: { name: "<b>x", link: "" },
     });
     const html = renderFeaturedHunt({ hunt: bad, week: on("2027-01-04") }, "detection:\n  a: <svg onload=x>", ["<i>"]);
-    expect(html).not.toMatch(/<(img|script|svg|i>|b>x)/);
+    for (const raw of ["<img src=x", "<script>alert", "<svg onload", "<i>", "<b>x"]) expect(html).not.toContain(raw);
+    expect(html).toContain("&lt;script&gt;alert");
   });
 });
