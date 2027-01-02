@@ -227,3 +227,16 @@ def test_data_source_categories_rejects_nested_lists():
         hunt = _valid_hunt()
         hunt["data_source_categories"] = bad
         assert any("data_source_categories" in e for e in validate_hunt(hunt)), bad
+
+
+def test_required_logs_any_accepted_from_the_vocabulary():
+    hunt = _valid_hunt()
+    hunt["required_logs_any"] = ["appliance", "ldap_read"]
+    assert validate_hunt(hunt) == []
+
+
+def test_required_logs_any_rejects_unknown_duplicate_empty_and_bare_string():
+    for bad in (["dc_4769"], ["appliance", "appliance"], [], "appliance"):
+        hunt = _valid_hunt()
+        hunt["required_logs_any"] = bad
+        assert any("required_logs_any" in e for e in validate_hunt(hunt)), bad

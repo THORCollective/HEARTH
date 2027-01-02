@@ -51,6 +51,7 @@ submitter:
 | `related_hunt_ids` | array of `^[HBM]\d{3,}$` | no | Other hunt IDs this one connects to. If included, at least one. |
 | `required_data_sources` | array of strings | no | Data sources or telemetry the hunt needs. If included, at least one. |
 | `data_source_categories` | array, unique, from: `endpoint`, `windows`, `network`, `cloud`, `identity`, `email`, `web_proxy`, `application`, `macos`, `appliance` | required by CI | Telemetry categories useful for running the hunt. The drafting workflows add it; `scripts/backfill_data_sources.py --check` fails the PR if it is missing. |
+| `required_logs_any` | array, unique, from: `appliance`, `http_request`, `dc_ticket`, `ldap_read`, `dc_attr_change`, `file_content`, `flow_bytes`, `sp_signin`, `graph_activity` | no | The specific log the hypothesis can't be tested without, finer than its category (holding `identity` logs is not holding a domain controller's 4769). Several entries are alternatives: any one is enough. Only for hunts that truly rest on one log; most don't need it. |
 | `validation` | object: `{status, date, rule?}` | no | Result of replaying the hunt's detection rule. `status` is `validated` or `untested`; `date` is a quoted ISO date; `rule` (`validation/<ID>.yml`) is required when `validated`. |
 | `false_positive_notes` | string | no | Known false-positive scenarios; how to baseline. |
 | `detection_queries` | array of `{platform, query, description?}` | no | Concrete query examples (KQL, SPL, EQL, SQL, etc.). |
