@@ -51,7 +51,7 @@
   a{color:inherit;text-decoration:none}
   ::selection{background:var(--ember);color:var(--bg)}
 
-  .wrap{max-width:1440px;margin:0 auto;padding:0 32px;width:100%}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 32px;width:100%}
   .mono{font-family:var(--mono);letter-spacing:.02em}
   .serif{font-family:var(--serif);font-weight:400}
   .btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--sans);font-size:13px;font-weight:500;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;transition:.15s;text-decoration:none}
@@ -60,7 +60,7 @@
   .btn.primary:hover{background:var(--ember-2);color:oklch(0.20 0.05 300)}
 
   /* ───────── Page header band ───────── */
-  .header-band{padding:20px 0 0;border-bottom:1px solid var(--line-soft);flex-shrink:0}
+  .header-band{padding:20px 0 24px;border-bottom:1px solid var(--line-soft);flex-shrink:0}
   .band-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:start}
   .eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ember-2)}
   .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ember);box-shadow:0 0 12px var(--ember)}
@@ -142,10 +142,10 @@
   .manual-option:hover{border-color:var(--line);background:oklch(0.22 0.024 300 / .6)}
   .manual-option:last-child{margin-bottom:0}
   .opt-icon{
-    width:36px;height:36px;border-radius:8px;border:1px solid var(--line);
-    background:var(--surface);flex-shrink:0;display:grid;place-items:center;
-    font-family:var(--mono);font-size:14px;color:var(--fg-mute);
+    width:36px;height:36px;border-radius:50%;border:1px solid var(--line);
+    background:var(--surface);flex-shrink:0;display:grid;place-items:center;color:var(--ember-2);
   }
+  .opt-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .opt-body{flex:1}
   .opt-title{font-size:13.5px;font-weight:500;color:var(--fg);margin-bottom:2px}
   .opt-desc{font-size:12px;color:var(--fg-dim);line-height:1.4}
@@ -188,7 +188,7 @@
   }
   @media (max-width:480px){
     .wrap{padding:0 16px}
-    .header-band{padding:16px 0 0}
+    .header-band{padding:16px 0 20px}
     .band-grid{gap:10px}
     h1.page-title{font-size:clamp(24px,7vw,48px)}
     .main{padding:24px 0 48px}
@@ -260,7 +260,7 @@
         <div class="divider">or submit directly</div>
 
         <a class="manual-option" href="https://github.com/THORCollective/HEARTH/issues/new?template=cti_submission.yml" target="_blank" rel="noopener">
-          <div class="opt-icon">↗</div>
+          <div class="opt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9.5 7H17v7.5"/></svg></div>
           <div class="opt-body">
             <div class="opt-title">Create CTI issue on GitHub</div>
             <div class="opt-desc">Opens the issue template directly — fill in the fields yourself.</div>
@@ -275,7 +275,7 @@
         <p class="card-blurb">Have a fully-formed hypothesis? Submit it manually using our hunt template, or open a PR directly if you're comfortable with the format.</p>
 
         <a class="manual-option" href="https://github.com/THORCollective/HEARTH/issues/new?template=hunt_template.yaml" target="_blank" rel="noopener">
-          <div class="opt-icon">📋</div>
+          <div class="opt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H6.5v15h11V5H15"/><path d="M9 3.5h6V7H9zM9.5 11.5h5M9.5 15.5h5"/></svg></div>
           <div class="opt-body">
             <div class="opt-title">Manual submission template</div>
             <div class="opt-desc">Fill out hypothesis, technique, data sources, and PEAK stage in the GitHub issue form.</div>
@@ -284,7 +284,7 @@
         </a>
 
         <a class="manual-option" href="https://github.com/THORCollective/HEARTH" target="_blank" rel="noopener">
-          <div class="opt-icon">⑂</div>
+          <div class="opt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="6" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M7 8.2v7.6M17 15.8V9a3 3 0 0 0-3-3h-2.5M14 3.5 11.5 6 14 8.5"/></svg></div>
           <div class="opt-body">
             <div class="opt-title">Open a pull request</div>
             <div class="opt-desc">Fork the repo, add your hunt file, and submit a PR for Keeper review.</div>
@@ -293,7 +293,7 @@
         </a>
 
         <a class="manual-option" href="https://github.com/THORCollective/HEARTH/blob/main/Keepers/CONTRIBUTING.md" target="_blank" rel="noopener">
-          <div class="opt-icon">📖</div>
+          <div class="opt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13.5c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4.5c-3.5 0-6 .5-8 2zM12 6.5V20"/></svg></div>
           <div class="opt-body">
             <div class="opt-title">Contributor guide</div>
             <div class="opt-desc">Hunt format spec, PEAK stage guide, data source tagging, and review process explained.</div>

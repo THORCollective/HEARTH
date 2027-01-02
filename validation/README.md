@@ -2,7 +2,8 @@
 
 A hunt is **validated** when a Sigma rule written from it fires on a recorded
 attack and stays silent on recordings of normal activity. Validated hunts show a
-badge on the site.
+badge on the site, and the home page features one each week as the Hunt of the
+week (`src/lib/featured-hunt.ts` picks it).
 
 Each rule is `validation/<HUNT_ID>.yml`: ordinary Sigma plus a `hearth:` block
 naming recordings from [splunk/attack_data](https://github.com/splunk/attack_data).
